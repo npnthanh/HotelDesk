@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/VntHotel.Api/VntHotel.Api.csproj" />
+    <Project Path="src/VntHotel.Application/VntHotel.Application.csproj" />
+    <Project Path="src/VntHotel.Domain/VntHotel.Domain.csproj" />
+    <Project Path="src/VntHotel.Infrastructure/VntHotel.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/VntHotel.Tests/VntHotel.Tests.csproj" />
+  </Folder>
+</Solution>
