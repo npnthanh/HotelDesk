@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import api from '../api'
 
-const STORAGE_KEY = 'vnt-hotel-auth'
+const STORAGE_KEY = 'hoteldesk-auth'
 
 function load() {
   try {

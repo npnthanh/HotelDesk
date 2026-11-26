@@ -1,4 +1,4 @@
-# VNT Hotel – Hệ thống quản lý khách sạn (ASP.NET Core + Vue 3)
+# HotelDesk – Hệ thống quản lý khách sạn (ASP.NET Core + Vue 3)
 
 Ứng dụng quản lý khách sạn cho lễ tân và quản trị viên: sơ đồ phòng, khách hàng, đặt phòng, nhận/trả phòng, dịch vụ phát sinh, hóa đơn và báo cáo doanh thu.
 
@@ -24,20 +24,20 @@ Backend là **ASP.NET Core Web API (.NET 10)** theo kiến trúc phân lớp, d�
 flowchart LR
     UI[Vue 3 SPA<br/>Pinia · Vue Router · Axios] -->|HTTP + JWT| API
     subgraph Backend [ASP.NET Core .NET 10]
-        API[VntHotel.Api<br/>Controllers · Auth · ExceptionHandler] --> APP[VntHotel.Application<br/>Services · DTOs · Validation]
-        APP --> DOM[VntHotel.Domain<br/>Entities · Business rules]
-        INF[VntHotel.Infrastructure<br/>EF Core · JWT · BCrypt · Seeder] --> APP
+        API[HotelDesk.Api<br/>Controllers · Auth · ExceptionHandler] --> APP[HotelDesk.Application<br/>Services · DTOs · Validation]
+        APP --> DOM[HotelDesk.Domain<br/>Entities · Business rules]
+        INF[HotelDesk.Infrastructure<br/>EF Core · JWT · BCrypt · Seeder] --> APP
     end
     INF --> DB[(MySQL / MariaDB)]
 ```
 
 | Project | Vai trò |
 | --- | --- |
-| `VntHotel.Domain` | Entity và **quy tắc nghiệp vụ nằm ngay trong entity** (ví dụ `Booking.CheckIn()`, `Booking.CheckOut()`, `Room.MarkCleaned()`). Không phụ thuộc framework. |
-| `VntHotel.Application` | Service theo từng tính năng, DTO kèm DataAnnotations, phân trang, các exception nghiệp vụ. Chỉ biết interface `IApplicationDbContext`. |
-| `VntHotel.Infrastructure` | `AppDbContext` (EF Core + Pomelo MySQL), cấu hình bảng và index, migration, tạo JWT, băm mật khẩu BCrypt, dữ liệu mẫu. |
-| `VntHotel.Api` | Controller mỏng, xác thực JWT, phân quyền theo vai trò, `GlobalExceptionHandler` chuyển exception thành HTTP status. |
-| `tests/VntHotel.Tests` | 25 test xUnit trên SQLite in-memory dùng schema thật, với đồng hồ cố định (`TimeProvider`). |
+| `HotelDesk.Domain` | Entity và **quy tắc nghiệp vụ nằm ngay trong entity** (ví dụ `Booking.CheckIn()`, `Booking.CheckOut()`, `Room.MarkCleaned()`). Không phụ thuộc framework. |
+| `HotelDesk.Application` | Service theo từng tính năng, DTO kèm DataAnnotations, phân trang, các exception nghiệp vụ. Chỉ biết interface `IApplicationDbContext`. |
+| `HotelDesk.Infrastructure` | `AppDbContext` (EF Core + Pomelo MySQL), cấu hình bảng và index, migration, tạo JWT, băm mật khẩu BCrypt, dữ liệu mẫu. |
+| `HotelDesk.Api` | Controller mỏng, xác thực JWT, phân quyền theo vai trò, `GlobalExceptionHandler` chuyển exception thành HTTP status. |
+| `tests/HotelDesk.Tests` | 25 test xUnit trên SQLite in-memory dùng schema thật, với đồng hồ cố định (`TimeProvider`). |
 | `client` | Vue 3 SPA. |
 
 ## Các quy tắc nghiệp vụ chính
@@ -67,10 +67,10 @@ Yêu cầu: **.NET 10 SDK**, **Node.js 20.19+**, **MySQL 8 hoặc MariaDB 10.4+*
 
 ```bash
 # 1. Tạo database rỗng (một lần)
-mysql -u root -e "CREATE DATABASE vnt_hotel_net CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+mysql -u root -e "CREATE DATABASE hoteldesk CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 
 # 2. Backend: ở môi trường Development, migration và dữ liệu mẫu tự chạy khi khởi động
-cd src/VntHotel.Api
+cd src/HotelDesk.Api
 dotnet run --launch-profile http          # http://localhost:5175, Swagger: /swagger
 
 # 3. Frontend (terminal khác)
@@ -79,7 +79,7 @@ npm ci
 npm run dev                               # http://localhost:5173
 ```
 
-Cấu hình nằm ở `src/VntHotel.Api/appsettings.json`:
+Cấu hình nằm ở `src/HotelDesk.Api/appsettings.json`:
 - `ConnectionStrings:Default`: chuỗi kết nối database.
 - `Database:ServerVersion`: phiên bản server, ví dụ `8.0.36-mysql` hoặc `10.4.32-mariadb`.
 

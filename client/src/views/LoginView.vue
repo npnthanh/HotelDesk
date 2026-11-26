@@ -29,7 +29,7 @@ async function submit() {
 <template>
   <div class="login-page">
     <form class="card login-card" @submit.prevent="submit">
-      <h1>VNT Hotel</h1>
+      <h1>HotelDesk</h1>
       <p class="muted">Đăng nhập hệ thống quản lý khách sạn</p>
       <div v-if="error" class="alert alert-error">{{ error }}</div>
       <label class="field">Tên đăng nhập

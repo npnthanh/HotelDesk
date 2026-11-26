@@ -24,7 +24,7 @@ function logout() {
 <template>
   <div v-if="showShell" class="shell">
     <aside class="sidebar">
-      <div class="brand">VNT Hotel</div>
+      <div class="brand">HotelDesk</div>
       <nav>
         <RouterLink v-for="item in menu" :key="item.to" :to="item.to" class="nav-link"
                     :class="{ active: item.to === '/' ? route.path === '/' : route.path.startsWith(item.to) }">
