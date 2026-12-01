@@ -1,7 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
 using HotelDesk.Application.Features.Auth;
 using HotelDesk.Application.Features.Bookings;
+using HotelDesk.Application.Features.ContactMessages;
 using HotelDesk.Application.Features.Customers;
+using HotelDesk.Application.Features.Guests;
 using HotelDesk.Application.Features.Reports;
 using HotelDesk.Application.Features.Rooms;
 using HotelDesk.Application.Features.RoomTypes;
@@ -23,6 +25,8 @@ public static class DependencyInjection
         services.AddScoped<IBookingService, BookingService>();
         services.AddScoped<IReportService, ReportService>();
         services.AddScoped<IUserService, UserService>();
+        services.AddScoped<IGuestAccountService, GuestAccountService>();
+        services.AddScoped<IContactMessageService, ContactMessageService>();
         return services;
     }
 }

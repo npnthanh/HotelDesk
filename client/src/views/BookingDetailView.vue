@@ -61,7 +61,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <RouterLink to="/bookings" class="muted">← Danh sách đặt phòng</RouterLink>
+  <RouterLink to="/admin/bookings" class="muted">← Danh sách đặt phòng</RouterLink>
   <div v-if="error" class="alert alert-error" style="margin-top: 12px">{{ error }}</div>
 
   <template v-if="detail">
@@ -77,6 +77,7 @@ onMounted(async () => {
       <section class="card">
         <h2>Thông tin lưu trú</h2>
         <dl class="kv">
+          <dt>Nguồn</dt><dd>{{ b.source === 'Online' ? 'Khách tự đặt trên trang web' : 'Lễ tân' }}</dd>
           <dt>Khách hàng</dt><dd>{{ b.customerName }} · {{ b.customerPhone }}</dd>
           <dt>Phòng</dt><dd>{{ b.roomNumber }} ({{ b.roomTypeName }}) · {{ formatMoney(detail.pricePerNight) }}/đêm</dd>
           <dt>Ngày lưu trú</dt><dd>{{ formatDate(b.checkInDate) }} → {{ formatDate(b.checkOutDate) }} ({{ nightsBetween(b.checkInDate, b.checkOutDate) }} đêm)</dd>

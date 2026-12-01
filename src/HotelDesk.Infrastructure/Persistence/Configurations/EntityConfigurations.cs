@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using HotelDesk.Domain.Entities;
+using HotelDesk.Domain.Enums;
 
 namespace HotelDesk.Infrastructure.Persistence.Configurations;
 
@@ -45,7 +46,10 @@ public class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         b.Property(x => x.Phone).HasMaxLength(15).IsRequired();
         b.Property(x => x.Email).HasMaxLength(100);
         b.Property(x => x.IdentityNumber).HasMaxLength(20);
+        b.Property(x => x.PasswordHash).HasMaxLength(100);
+        b.Ignore(x => x.HasAccount);
         b.HasIndex(x => x.Phone).IsUnique();
+        b.HasIndex(x => x.Email);
         b.HasIndex(x => x.FullName);
     }
 }
@@ -67,7 +71,9 @@ public class BookingConfiguration : IEntityTypeConfiguration<Booking>
         b.Property(x => x.Code).HasMaxLength(20).IsRequired();
         b.Property(x => x.Deposit).HasPrecision(18, 2);
         b.Property(x => x.Note).HasMaxLength(500);
+        b.Property(x => x.Source).HasDefaultValue(BookingSource.FrontDesk).HasSentinel(0);
         b.HasIndex(x => x.Code).IsUnique();
+        b.HasIndex(x => x.CustomerId);
 
         // Phục vụ truy vấn kiểm tra trùng lịch: WHERE RoomId = ? AND Status IN (...) AND khoảng ngày giao nhau.
         b.HasIndex(x => new { x.RoomId, x.Status, x.CheckInDate, x.CheckOutDate });
@@ -99,5 +105,17 @@ public class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
         foreach (var money in new[] { nameof(Invoice.PricePerNight), nameof(Invoice.RoomCharge), nameof(Invoice.ServiceCharge),
                                       nameof(Invoice.Discount), nameof(Invoice.Deposit), nameof(Invoice.Total), nameof(Invoice.AmountDue) })
             b.Property<decimal>(money).HasPrecision(18, 2);
+    }
+}
+
+public class ContactMessageConfiguration : IEntityTypeConfiguration<ContactMessage>
+{
+    public void Configure(EntityTypeBuilder<ContactMessage> b)
+    {
+        b.Property(x => x.FullName).HasMaxLength(100).IsRequired();
+        b.Property(x => x.Email).HasMaxLength(100).IsRequired();
+        b.Property(x => x.Phone).HasMaxLength(15);
+        b.Property(x => x.Message).HasMaxLength(2000).IsRequired();
+        b.HasIndex(x => x.IsRead);
     }
 }

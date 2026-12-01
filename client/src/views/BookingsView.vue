@@ -87,7 +87,7 @@ async function createBooking() {
       deposit: form.deposit || 0,
       note: form.note || null
     })
-    router.push(`/bookings/${created.booking.id}`)
+    router.push(`/admin/bookings/${created.booking.id}`)
   } catch (e) {
     // 409 = phòng vừa bị người khác đặt: tải lại danh sách phòng trống.
     formError.value = e.message
@@ -174,8 +174,8 @@ onMounted(load)
     <table v-if="result.items.length">
       <thead><tr><th>Mã đơn</th><th>Khách</th><th>Phòng</th><th>Nhận</th><th>Trả</th><th class="num">Cọc</th><th>Trạng thái</th></tr></thead>
       <tbody>
-        <tr v-for="b in result.items" :key="b.id" class="clickable" @click="$router.push(`/bookings/${b.id}`)">
-          <td>{{ b.code }}</td>
+        <tr v-for="b in result.items" :key="b.id" class="clickable" @click="$router.push(`/admin/bookings/${b.id}`)">
+          <td>{{ b.code }}<div v-if="b.source === 'Online'"><span class="badge online">Online</span></div></td>
           <td>{{ b.customerName }}<div class="muted">{{ b.customerPhone }}</div></td>
           <td>{{ b.roomNumber }}<div class="muted">{{ b.roomTypeName }}</div></td>
           <td>{{ formatDate(b.checkInDate) }}</td>

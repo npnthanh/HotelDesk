@@ -16,6 +16,12 @@ public interface IBookingService
     Task<BookingDetailDto> AddServiceAsync(int id, AddServiceRequest request, CancellationToken ct);
     Task<BookingDetailDto> CheckOutAsync(int id, CheckOutRequest request, CancellationToken ct);
     Task<BookingDetailDto> CancelAsync(int id, CancellationToken ct);
+
+    // Dành cho khách trên trang web
+    Task<IReadOnlyList<RoomTypeAvailabilityDto>> GetAvailabilityAsync(AvailabilityQuery query, CancellationToken ct);
+    Task<GuestBookingDto> CreateOnlineAsync(int customerId, OnlineBookingRequest request, CancellationToken ct);
+    Task<IReadOnlyList<GuestBookingDto>> GetByCustomerAsync(int customerId, CancellationToken ct);
+    Task<GuestBookingDto> CancelByCustomerAsync(int customerId, int bookingId, CancellationToken ct);
 }
 
 public class BookingService(IApplicationDbContext db, TimeProvider clock) : IBookingService
@@ -78,11 +84,7 @@ public class BookingService(IApplicationDbContext db, TimeProvider clock) : IBoo
         if (request.Guests > room.RoomType.Capacity)
             throw new ConflictException($"Phòng {room.Number} chỉ chứa tối đa {room.RoomType.Capacity} khách.");
 
-        var clash = await db.Bookings
-            .Where(b => b.RoomId == request.RoomId && ActiveStatuses.Contains(b.Status))
-            .Where(b => b.CheckInDate < request.CheckOutDate && request.CheckInDate < b.CheckOutDate)
-            .Select(b => new { b.Code, b.CheckInDate, b.CheckOutDate })
-            .FirstOrDefaultAsync(ct);
+        var clash = await FindClashAsync(request.RoomId, request.CheckInDate, request.CheckOutDate, ct);
         if (clash is not null)
             throw new ConflictException(
                 $"Phòng {room.Number} đã được đặt từ {clash.CheckInDate:dd/MM/yyyy} đến {clash.CheckOutDate:dd/MM/yyyy} (đơn {clash.Code}).");
@@ -140,6 +142,138 @@ public class BookingService(IApplicationDbContext db, TimeProvider clock) : IBoo
         return await GetByIdAsync(id, ct);
     }
 
+    // ---------- Khách tự đặt trên trang web ----------
+
+    public async Task<IReadOnlyList<RoomTypeAvailabilityDto>> GetAvailabilityAsync(AvailabilityQuery query, CancellationToken ct)
+    {
+        Booking.ValidateStay(query.CheckIn, query.CheckOut, DateOnly.FromDateTime(Now));
+        var nights = query.CheckOut.DayNumber - query.CheckIn.DayNumber;
+
+        var types = await db.RoomTypes.AsNoTracking()
+            .Where(t => t.Capacity >= query.Guests)
+            .Select(t => new
+            {
+                t.Id, t.Name, t.PricePerNight, t.Capacity, t.Description,
+                Available = t.Rooms.Count(r => r.Status != RoomStatus.Maintenance && !r.Bookings.Any(b =>
+                    (b.Status == BookingStatus.Reserved || b.Status == BookingStatus.CheckedIn)
+                    && b.CheckInDate < query.CheckOut && query.CheckIn < b.CheckOutDate))
+            })
+            .ToListAsync(ct);
+
+        // Sắp xếp theo giá sau khi tải về: danh sách loại phòng chỉ vài dòng,
+        // và SQLite (dùng trong test) không ORDER BY được cột decimal.
+        return types
+            .OrderBy(t => t.PricePerNight)
+            .Select(t => new RoomTypeAvailabilityDto(t.Id, t.Name, t.PricePerNight, t.Capacity, t.Description,
+                t.Available, nights, nights * t.PricePerNight))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Khách chọn loại phòng, hệ thống gán phòng trống đầu tiên của loại đó.
+    /// Mỗi phòng ứng viên được thử trong một transaction riêng: khóa phòng trước, rồi mới kiểm tra trùng lịch
+    /// và ghi đơn, nên hai khách đặt cùng lúc không thể nhận cùng một phòng. Chỉ giữ một khóa tại một thời điểm
+    /// nên không có deadlock giữa các request.
+    /// </summary>
+    public async Task<GuestBookingDto> CreateOnlineAsync(int customerId, OnlineBookingRequest request, CancellationToken ct)
+    {
+        Booking.ValidateStay(request.CheckInDate, request.CheckOutDate, DateOnly.FromDateTime(Now));
+
+        var type = await db.RoomTypes.AsNoTracking().FirstOrDefaultAsync(t => t.Id == request.RoomTypeId, ct)
+                   ?? throw new NotFoundException("loại phòng", request.RoomTypeId);
+        if (request.Guests > type.Capacity)
+            throw new ConflictException($"Phòng {type.Name} chỉ chứa tối đa {type.Capacity} khách.");
+
+        // Đọc danh sách ứng viên ngoài transaction. Ở REPEATABLE READ, SELECT thường đầu tiên chốt snapshot
+        // của transaction; nếu nó chạy trước khi khóa phòng thì khóa xong vẫn đọc dữ liệu cũ và đặt trùng.
+        var candidateIds = await db.Rooms
+            .Where(r => r.RoomTypeId == type.Id && r.Status != RoomStatus.Maintenance)
+            .OrderBy(r => r.Id)
+            .Select(r => r.Id)
+            .ToListAsync(ct);
+
+        foreach (var roomId in candidateIds)
+        {
+            // Mỗi phòng một transaction, khóa là lệnh đầu tiên: snapshot luôn được chốt sau khi có khóa.
+            await using var transaction = await db.BeginTransactionAsync(ct);
+            await db.LockRoomAsync(roomId, ct);
+            if (!await db.Rooms.AnyAsync(r => r.Id == roomId && r.Status != RoomStatus.Maintenance, ct)) continue;
+            if (await FindClashAsync(roomId, request.CheckInDate, request.CheckOutDate, ct) is not null) continue;
+
+            var booking = new Booking
+            {
+                Code = NewCode("BK"),
+                CustomerId = customerId,
+                RoomId = roomId,
+                CheckInDate = request.CheckInDate,
+                CheckOutDate = request.CheckOutDate,
+                Guests = request.Guests,
+                Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim(),
+                Source = BookingSource.Online
+            };
+            db.Bookings.Add(booking);
+            await db.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+
+            return await GetForCustomerAsync(customerId, booking.Id, ct);
+        }
+
+        throw new ConflictException(
+            $"Phòng {type.Name} đã hết từ {request.CheckInDate:dd/MM/yyyy} đến {request.CheckOutDate:dd/MM/yyyy}. Vui lòng chọn loại phòng hoặc ngày khác.");
+    }
+
+    public async Task<IReadOnlyList<GuestBookingDto>> GetByCustomerAsync(int customerId, CancellationToken ct)
+    {
+        var bookings = await QueryGuestBookings()
+            .Where(b => b.CustomerId == customerId)
+            .OrderByDescending(b => b.CheckInDate).ThenByDescending(b => b.Id)
+            .ToListAsync(ct);
+        return bookings.Select(ToGuestDto).ToList();
+    }
+
+    /// <summary>Khách chỉ hủy được đơn của chính mình; đơn của người khác trả 404 để không lộ là đơn tồn tại.</summary>
+    public async Task<GuestBookingDto> CancelByCustomerAsync(int customerId, int bookingId, CancellationToken ct)
+    {
+        var booking = await db.Bookings.FirstOrDefaultAsync(b => b.Id == bookingId && b.CustomerId == customerId, ct)
+                      ?? throw new NotFoundException("đơn đặt phòng", bookingId);
+        booking.Cancel();
+        await db.SaveChangesAsync(ct);
+        return await GetForCustomerAsync(customerId, bookingId, ct);
+    }
+
+    private async Task<GuestBookingDto> GetForCustomerAsync(int customerId, int bookingId, CancellationToken ct)
+    {
+        var booking = await QueryGuestBookings().FirstOrDefaultAsync(b => b.Id == bookingId && b.CustomerId == customerId, ct)
+                      ?? throw new NotFoundException("đơn đặt phòng", bookingId);
+        return ToGuestDto(booking);
+    }
+
+    private IQueryable<Booking> QueryGuestBookings() =>
+        db.Bookings.AsNoTracking().Include(b => b.Room).ThenInclude(r => r.RoomType).Include(b => b.Invoice);
+
+    private static GuestBookingDto ToGuestDto(Booking b)
+    {
+        var nights = b.CheckOutDate.DayNumber - b.CheckInDate.DayNumber;
+        var price = b.Room.RoomType.PricePerNight;
+        return new GuestBookingDto(
+            b.Id, b.Code, b.Room.RoomType.Name, b.Room.Number,
+            b.CheckInDate, b.CheckOutDate, b.Guests, nights,
+            price, nights * price, b.Deposit,
+            b.Status, b.Note, b.Invoice?.Total, b.CreatedAt);
+    }
+
+    // ---------- Dùng chung ----------
+
+    /// <summary>Đơn còn hiệu lực (đã đặt hoặc đang ở) của phòng có khoảng lưu trú giao với [checkIn, checkOut).</summary>
+    private Task<BookingClash?> FindClashAsync(int roomId, DateOnly checkIn, DateOnly checkOut, CancellationToken ct) =>
+        db.Bookings
+            .Where(b => b.RoomId == roomId && ActiveStatuses.Contains(b.Status))
+            .Where(b => b.CheckInDate < checkOut && checkIn < b.CheckOutDate)
+            .Select(b => new BookingClash(b.Code, b.CheckInDate, b.CheckOutDate))
+            .FirstOrDefaultAsync(ct);
+
+    private sealed record BookingClash(string Code, DateOnly CheckInDate, DateOnly CheckOutDate);
+
     private async Task<Booking> LoadForUpdateAsync(int id, CancellationToken ct, bool includeServices = false)
     {
         IQueryable<Booking> query = db.Bookings.Include(b => b.Room).ThenInclude(r => r.RoomType);
@@ -155,14 +289,14 @@ public class BookingService(IApplicationDbContext db, TimeProvider clock) : IBoo
     private static readonly Expression<Func<Booking, BookingListItemDto>> ToListItem = b => new BookingListItemDto(
         b.Id, b.Code, b.CustomerId, b.Customer.FullName, b.Customer.Phone,
         b.RoomId, b.Room.Number, b.Room.RoomType.Name,
-        b.CheckInDate, b.CheckOutDate, b.Guests, b.Deposit, b.Status);
+        b.CheckInDate, b.CheckOutDate, b.Guests, b.Deposit, b.Status, b.Source);
 
     private static BookingDetailDto ToDetail(Booking b)
     {
         var item = new BookingListItemDto(
             b.Id, b.Code, b.CustomerId, b.Customer.FullName, b.Customer.Phone,
             b.RoomId, b.Room.Number, b.Room.RoomType.Name,
-            b.CheckInDate, b.CheckOutDate, b.Guests, b.Deposit, b.Status);
+            b.CheckInDate, b.CheckOutDate, b.Guests, b.Deposit, b.Status, b.Source);
 
         var services = b.ServiceUsages
             .OrderBy(s => s.UsedAt)

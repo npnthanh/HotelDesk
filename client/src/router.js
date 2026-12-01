@@ -1,23 +1,87 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from './stores/auth'
+import { useGuestStore } from './stores/guest'
+import { hotel } from './site/hotel'
+
+const area = (path) => (path.startsWith('/admin') ? 'admin' : 'site')
+
+/** Chỉ nhận đường dẫn nội bộ cho ?redirect=, không chuyển hướng ra trang ngoài. */
+const safeRedirect = (r) => (typeof r === 'string' && r.startsWith('/') && !r.startsWith('//') ? r : null)
 
 const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: '/login', name: 'login', component: () => import('./views/LoginView.vue'), meta: { public: true } },
-    { path: '/', name: 'dashboard', component: () => import('./views/DashboardView.vue') },
-    { path: '/rooms', name: 'rooms', component: () => import('./views/RoomsView.vue') },
-    { path: '/bookings', name: 'bookings', component: () => import('./views/BookingsView.vue') },
-    { path: '/bookings/:id', name: 'booking-detail', component: () => import('./views/BookingDetailView.vue'), props: true },
-    { path: '/customers', name: 'customers', component: () => import('./views/CustomersView.vue') },
+    // ---------- Trang web của khách ----------
+    {
+      path: '/',
+      component: () => import('./site/SiteLayout.vue'),
+      children: [
+        { path: '', name: 'home', component: () => import('./site/views/HomeView.vue'), meta: { header: 'overlay' } },
+        { path: 'book', name: 'book', component: () => import('./site/views/BookView.vue'), meta: { title: 'Đặt phòng' } },
+        { path: 'my-bookings', name: 'my-bookings', component: () => import('./site/views/MyBookingsView.vue'), meta: { requiresGuest: true, footer: 'slim', title: 'Lịch sử đặt phòng' } },
+        { path: 'login', name: 'guest-login', component: () => import('./site/views/LoginView.vue'), meta: { header: 'none', footer: 'none', title: 'Đăng nhập' } },
+        { path: 'register', name: 'guest-register', component: () => import('./site/views/RegisterView.vue'), meta: { header: 'none', footer: 'none', title: 'Tạo tài khoản' } }
+      ]
+    },
+    // Địa chỉ của website cũ (VNT-Hotel) vẫn dùng được.
+    { path: '/home', redirect: (to) => ({ path: '/', hash: to.hash }) },
+    { path: '/home/:customerId/booking', redirect: '/my-bookings' },
+    { path: '/login-customer', redirect: '/login' },
+    { path: '/register-customer', redirect: '/register' },
+    {
+      path: '/logout-customer',
+      redirect: () => {
+        useGuestStore().logout()
+        return '/'
+      }
+    },
+
+    // ---------- Trang quản trị cho nhân viên ----------
+    { path: '/admin/login', name: 'login', component: () => import('./views/LoginView.vue') },
+    {
+      path: '/admin',
+      component: () => import('./layouts/AdminLayout.vue'),
+      meta: { requiresStaff: true },
+      children: [
+        { path: '', name: 'dashboard', component: () => import('./views/DashboardView.vue') },
+        { path: 'rooms', name: 'rooms', component: () => import('./views/RoomsView.vue') },
+        { path: 'bookings', name: 'bookings', component: () => import('./views/BookingsView.vue') },
+        { path: 'bookings/:id', name: 'booking-detail', component: () => import('./views/BookingDetailView.vue'), props: true },
+        { path: 'customers', name: 'customers', component: () => import('./views/CustomersView.vue') },
+        { path: 'messages', name: 'messages', component: () => import('./views/MessagesView.vue') }
+      ]
+    },
+
     { path: '/:pathMatch(.*)*', redirect: '/' }
-  ]
+  ],
+  scrollBehavior(to, from, saved) {
+    if (saved) return saved
+    // Trang chủ tải dữ liệu xong mới đủ chiều cao, nên chờ một nhịp rồi mới cuộn tới #mục.
+    if (to.hash) return new Promise((resolve) => setTimeout(() => resolve({ el: to.hash, top: 24, behavior: 'smooth' }), 200))
+    if (to.path !== from.path) return { top: 0 }
+  }
 })
 
-router.beforeEach((to) => {
+router.beforeEach((to, from) => {
+  // Trang khách (site/site.css) và trang quản trị (styles.css) đều đặt style cho body và thẻ chung.
+  // Chuyển giữa hai khu vực luôn tải lại trang để mỗi trang chỉ có đúng bộ CSS của nó.
+  if (from.matched.length && area(from.path) !== area(to.path)) {
+    window.location.assign(to.fullPath)
+    return false
+  }
+
   const auth = useAuthStore()
-  if (!to.meta.public && !auth.isLoggedIn) return { name: 'login', query: { redirect: to.fullPath } }
+  const guest = useGuestStore()
+
+  if (to.matched.some((r) => r.meta.requiresStaff) && !auth.isLoggedIn) return { name: 'login', query: { redirect: to.fullPath } }
   if (to.name === 'login' && auth.isLoggedIn) return { name: 'dashboard' }
+
+  if (to.matched.some((r) => r.meta.requiresGuest) && !guest.isLoggedIn) return { name: 'guest-login', query: { redirect: to.fullPath } }
+  if ((to.name === 'guest-login' || to.name === 'guest-register') && guest.isLoggedIn) return safeRedirect(to.query.redirect) ?? '/'
+})
+
+router.afterEach((to) => {
+  if (area(to.path) === 'site') document.title = to.meta.title ? `${to.meta.title} · ${hotel.name}` : hotel.name
 })
 
 export default router

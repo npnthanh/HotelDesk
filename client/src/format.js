@@ -2,6 +2,9 @@ const money = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND
 
 export const formatMoney = (value) => money.format(value ?? 0)
 
+/** Giá trên trang khách: "1.200.000đ" (gọn hơn ký hiệu ₫ vốn hiển thị như chữ đ nhỏ có gạch dưới). */
+export const formatVnd = (value) => `${Math.round(value ?? 0).toLocaleString('vi-VN')}đ`
+
 /** "2026-12-01" hoặc ISO datetime → "01/12/2026" */
 export function formatDate(value) {
   if (!value) return ''
@@ -21,6 +24,16 @@ export function isoDate(offsetDays = 0) {
   d.setDate(d.getDate() + offsetDays)
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
+
+/** "2026-12-20" + n ngày → "2026-12-21", tính theo lịch (không qua UTC). */
+export function addDays(iso, days) {
+  const [y, m, d] = iso.split('-').map(Number)
+  const date = new Date(y, m - 1, d + days)
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+
+/** Số ngày từ hôm nay đến ngày ISO (âm nếu đã qua). */
+export const daysFromToday = (iso) => nightsBetween(isoDate(), iso)
 
 export const nightsBetween = (from, to) => Math.round((new Date(to) - new Date(from)) / 86_400_000)
 

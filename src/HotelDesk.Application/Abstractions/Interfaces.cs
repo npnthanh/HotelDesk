@@ -18,6 +18,7 @@ public interface IApplicationDbContext
     DbSet<Booking> Bookings { get; }
     DbSet<BookingServiceUsage> BookingServiceUsages { get; }
     DbSet<Invoice> Invoices { get; }
+    DbSet<ContactMessage> ContactMessages { get; }
 
     Task<int> SaveChangesAsync(CancellationToken ct = default);
 
@@ -40,5 +41,9 @@ public record AccessToken(string Token, DateTime ExpiresAt);
 
 public interface ITokenService
 {
+    /// <summary>Token cho nhân viên: vai trò Admin hoặc Receptionist.</summary>
     AccessToken CreateToken(User user);
+
+    /// <summary>Token cho khách đặt phòng trên trang web: vai trò Customer, sub là Id khách hàng.</summary>
+    AccessToken CreateToken(Customer customer);
 }

@@ -19,6 +19,7 @@ public class Booking : BaseEntity
     public int Guests { get; set; } = 1;
     public decimal Deposit { get; set; }
     public string? Note { get; set; }
+    public BookingSource Source { get; set; } = BookingSource.FrontDesk;
     public BookingStatus Status { get; private set; } = BookingStatus.Reserved;
     public DateTime? ActualCheckInAt { get; private set; }
     public DateTime? ActualCheckOutAt { get; private set; }

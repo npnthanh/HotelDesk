@@ -28,3 +28,12 @@ public enum PaymentMethod
     BankTransfer = 2,
     Card = 3
 }
+
+public enum BookingSource
+{
+    /// <summary>Lễ tân tạo tại quầy hoặc qua điện thoại.</summary>
+    FrontDesk = 1,
+
+    /// <summary>Khách tự đặt trên trang web.</summary>
+    Online = 2
+}

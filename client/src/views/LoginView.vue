@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
+import '../styles.css'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -17,7 +18,7 @@ async function submit() {
   loading.value = true
   try {
     await auth.login(username.value, password.value)
-    router.push(route.query.redirect || '/')
+    router.push(route.query.redirect || '/admin')
   } catch (e) {
     error.value = e.message
   } finally {
@@ -30,7 +31,7 @@ async function submit() {
   <div class="login-page">
     <form class="card login-card" @submit.prevent="submit">
       <h1>HotelDesk</h1>
-      <p class="muted">Đăng nhập hệ thống quản lý khách sạn</p>
+      <p class="muted">Đăng nhập dành cho nhân viên khách sạn</p>
       <div v-if="error" class="alert alert-error">{{ error }}</div>
       <label class="field">Tên đăng nhập
         <input v-model.trim="username" autocomplete="username" required autofocus />
@@ -39,6 +40,7 @@ async function submit() {
         <input v-model="password" type="password" autocomplete="current-password" required />
       </label>
       <button class="btn btn-primary" :disabled="loading">{{ loading ? 'Đang đăng nhập...' : 'Đăng nhập' }}</button>
+      <a href="/" class="muted" style="text-align: center">← Về trang khách sạn</a>
     </form>
   </div>
 </template>

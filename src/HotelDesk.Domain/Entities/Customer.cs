@@ -9,5 +9,13 @@ public class Customer : BaseEntity
     public string? Email { get; set; }
     public string? IdentityNumber { get; set; }
 
+    /// <summary>
+    /// Mật khẩu (BCrypt) khi khách tự đăng ký tài khoản trên trang web.
+    /// Null với khách do lễ tân tạo tại quầy: họ chưa có tài khoản đăng nhập.
+    /// </summary>
+    public string? PasswordHash { get; set; }
+
+    public bool HasAccount => PasswordHash is not null;
+
     public ICollection<Booking> Bookings { get; set; } = new List<Booking>();
 }

@@ -7,7 +7,7 @@ namespace HotelDesk.Application.Features.Bookings;
 public record BookingListItemDto(
     int Id, string Code, int CustomerId, string CustomerName, string CustomerPhone,
     int RoomId, string RoomNumber, string RoomTypeName,
-    DateOnly CheckInDate, DateOnly CheckOutDate, int Guests, decimal Deposit, BookingStatus Status);
+    DateOnly CheckInDate, DateOnly CheckOutDate, int Guests, decimal Deposit, BookingStatus Status, BookingSource Source);
 
 public record ServiceUsageDto(int Id, string ServiceName, int Quantity, decimal UnitPrice, decimal Amount, DateTime UsedAt);
 
@@ -49,3 +49,31 @@ public class BookingQuery : PagedQuery
     public DateOnly? From { get; set; }
     public DateOnly? To { get; set; }
 }
+
+// ---------- Đặt phòng trực tuyến (khách tự đặt trên trang web) ----------
+
+/// <summary>Khách chọn loại phòng; hệ thống tự gán một phòng còn trống thuộc loại đó.</summary>
+public record OnlineBookingRequest(
+    [Range(1, int.MaxValue)] int RoomTypeId,
+    DateOnly CheckInDate,
+    DateOnly CheckOutDate,
+    [Range(1, 20)] int Guests,
+    [StringLength(500)] string? Note);
+
+public record GuestBookingDto(
+    int Id, string Code, string RoomTypeName, string RoomNumber,
+    DateOnly CheckInDate, DateOnly CheckOutDate, int Guests, int Nights,
+    decimal PricePerNight, decimal EstimatedRoomCharge, decimal Deposit,
+    BookingStatus Status, string? Note, decimal? InvoiceTotal, DateTime CreatedAt);
+
+public class AvailabilityQuery
+{
+    [Required] public DateOnly CheckIn { get; set; }
+    [Required] public DateOnly CheckOut { get; set; }
+    [Range(1, 20)] public int Guests { get; set; } = 1;
+}
+
+/// <summary>Số phòng còn trống của một loại phòng trong khoảng ngày khách chọn.</summary>
+public record RoomTypeAvailabilityDto(
+    int RoomTypeId, string Name, decimal PricePerNight, int Capacity, string? Description,
+    int AvailableRooms, int Nights, decimal TotalPrice);

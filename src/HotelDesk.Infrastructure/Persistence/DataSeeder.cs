@@ -15,6 +15,9 @@ public class SeedOptions
     public bool Enabled { get; set; }
     public string AdminPassword { get; set; } = string.Empty;
     public string ReceptionistPassword { get; set; } = string.Empty;
+
+    /// <summary>Mật khẩu tài khoản khách demo (khách hàng có SĐT 0912345678) để thử trang web đặt phòng.</summary>
+    public string GuestPassword { get; set; } = string.Empty;
 }
 
 /// <summary>Áp dụng migration và tạo dữ liệu mẫu cho môi trường phát triển nếu database còn trống.</summary>
@@ -25,7 +28,13 @@ public class DataSeeder(AppDbContext db, IPasswordHasher hasher, IOptions<SeedOp
         await db.Database.MigrateAsync(ct);
 
         var seed = options.Value;
-        if (!seed.Enabled || await db.Users.AnyAsync(ct)) return;
+        if (!seed.Enabled) return;
+        if (!await db.Users.AnyAsync(ct)) await SeedSampleDataAsync(seed, ct);
+        await SeedGuestAccountAsync(seed, ct);
+    }
+
+    private async Task SeedSampleDataAsync(SeedOptions seed, CancellationToken ct)
+    {
         if (seed.AdminPassword.Length < 8 || seed.ReceptionistPassword.Length < 8)
             throw new InvalidOperationException("Seed:AdminPassword và Seed:ReceptionistPassword phải có ít nhất 8 ký tự.");
 
@@ -106,5 +115,22 @@ public class DataSeeder(AppDbContext db, IPasswordHasher hasher, IOptions<SeedOp
 
         await db.SaveChangesAsync(ct);
         logger.LogInformation("Đã tạo dữ liệu mẫu: {Rooms} phòng, 2 tài khoản, 3 khách hàng.", rooms.Count);
+    }
+
+    /// <summary>
+    /// Gắn mật khẩu cho khách mẫu nếu chưa có tài khoản khách nào. Chạy riêng với phần dữ liệu mẫu
+    /// để database đã tạo trước khi có trang web của khách cũng nhận được tài khoản demo.
+    /// </summary>
+    private async Task SeedGuestAccountAsync(SeedOptions seed, CancellationToken ct)
+    {
+        if (seed.GuestPassword.Length < 8 || await db.Customers.AnyAsync(c => c.PasswordHash != null, ct)) return;
+
+        var guest = await db.Customers.FirstOrDefaultAsync(c => c.Phone == "0912345678", ct);
+        if (guest is null) return;
+
+        guest.PasswordHash = hasher.Hash(seed.GuestPassword);
+        guest.Email = guest.Email?.ToLowerInvariant();
+        await db.SaveChangesAsync(ct);
+        logger.LogInformation("Đã tạo tài khoản khách demo: {Email} / SĐT {Phone}.", guest.Email, guest.Phone);
     }
 }

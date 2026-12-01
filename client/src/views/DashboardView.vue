@@ -52,7 +52,7 @@ onMounted(async () => {
       <table v-if="arrivals.length">
         <thead><tr><th>Mã đơn</th><th>Khách</th><th>Phòng</th><th>Trả phòng</th></tr></thead>
         <tbody>
-          <tr v-for="b in arrivals" :key="b.id" class="clickable" @click="$router.push(`/bookings/${b.id}`)">
+          <tr v-for="b in arrivals" :key="b.id" class="clickable" @click="$router.push(`/admin/bookings/${b.id}`)">
             <td>{{ b.code }}</td><td>{{ b.customerName }}</td><td>{{ b.roomNumber }}</td><td>{{ formatDate(b.checkOutDate) }}</td>
           </tr>
         </tbody>
@@ -65,7 +65,7 @@ onMounted(async () => {
       <table v-if="inHouse.length">
         <thead><tr><th>Phòng</th><th>Khách</th><th>Ngày trả dự kiến</th></tr></thead>
         <tbody>
-          <tr v-for="b in inHouse" :key="b.id" class="clickable" @click="$router.push(`/bookings/${b.id}`)">
+          <tr v-for="b in inHouse" :key="b.id" class="clickable" @click="$router.push(`/admin/bookings/${b.id}`)">
             <td>{{ b.roomNumber }}</td><td>{{ b.customerName }}</td>
             <td>{{ formatDate(b.checkOutDate) }} <span v-if="b.checkOutDate <= today" class="badge cleaning">Đến hạn</span></td>
           </tr>

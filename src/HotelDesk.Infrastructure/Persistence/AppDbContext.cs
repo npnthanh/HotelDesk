@@ -17,6 +17,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, TimeProvider c
     public DbSet<Booking> Bookings => Set<Booking>();
     public DbSet<BookingServiceUsage> BookingServiceUsages => Set<BookingServiceUsage>();
     public DbSet<Invoice> Invoices => Set<Invoice>();
+    public DbSet<ContactMessage> ContactMessages => Set<ContactMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
         => modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);

@@ -1,6 +1,8 @@
 # HotelDesk – Hệ thống quản lý khách sạn (ASP.NET Core + Vue 3)
 
-Ứng dụng quản lý khách sạn cho lễ tân và quản trị viên: sơ đồ phòng, khách hàng, đặt phòng, nhận/trả phòng, dịch vụ phát sinh, hóa đơn và báo cáo doanh thu.
+Ứng dụng quản lý khách sạn gồm hai phần:
+- **Trang web cho khách** (`/`): giao diện "Espresso & Champagne" nâng cấp từ website Laravel cũ VNT-Hotel; tra phòng trống, đặt phòng, xem và hủy đơn, gửi liên hệ.
+- **Trang quản trị cho nhân viên** (`/admin`): sơ đồ phòng, khách hàng, đặt phòng, nhận/trả phòng, dịch vụ phát sinh, hóa đơn, báo cáo doanh thu và hộp thư liên hệ.
 
 Backend là **ASP.NET Core Web API (.NET 10)** theo kiến trúc phân lớp, dùng **Entity Framework Core** với **MySQL/MariaDB**. Frontend là **Vue 3 + Pinia + Vue Router**.
 
@@ -10,6 +12,17 @@ Backend là **ASP.NET Core Web API (.NET 10)** theo kiến trúc phân lớp, d�
 
 ## Tính năng
 
+**Trang web cho khách**
+- **Các trang**: trang chủ `/`, tra phòng và đặt phòng `/book`, đăng nhập `/login`, đăng ký `/register`, lịch sử đặt phòng `/my-bookings`. Địa chỉ của website cũ (`/home`, `/login-customer`, `/home/{id}/booking`...) tự chuyển hướng sang địa chỉ mới.
+- **Mã nguồn**: `client/src/site` (layout, style `site.css`, các trang trong `views/`), ảnh ở `client/public/images`. Thông tin liên hệ, mạng xã hội, đánh giá của khách và ảnh theo hạng phòng khai báo trong `client/src/site/hotel.js`; mục nào để trống thì tự ẩn.
+- Trang khách và trang quản trị dùng hai bộ CSS riêng, không bao giờ nạp chung: chuyển giữa hai khu vực luôn tải lại trang (`client/src/router.js`).
+- **Tài khoản khách**: đăng ký, đăng nhập bằng email hoặc số điện thoại. Tài khoản gắn vào hồ sơ khách hàng, nên đơn khách tự đặt và đơn lễ tân tạo nằm chung một lịch sử.
+- **Tìm phòng trống theo hạng phòng** (`/api/public/availability`): số phòng còn trống và tổng tiền cho khoảng ngày đã chọn. Chưa đăng nhập vẫn xem được; chỉ cần đăng nhập ở bước xác nhận, lựa chọn được giữ lại.
+- **Đặt phòng trực tuyến**: khách chọn loại phòng, hệ thống tự xếp một phòng trống thuộc loại đó, dùng cùng cơ chế khóa chống đặt trùng với lễ tân. Đơn được đánh dấu **Online** ở trang quản trị.
+- **Lịch sử đặt phòng**: lọc theo sắp tới / đã hoàn tất / đã hủy, tự hủy đơn chưa nhận phòng (xác nhận ngay trên thẻ đơn).
+- **Form liên hệ**: tin nhắn vào hộp thư "Liên hệ" của trang quản trị, có đếm tin chưa đọc.
+
+**Trang quản trị**
 - **Xác thực JWT, phân quyền 2 vai trò**: Admin (quản lý danh mục, tài khoản, báo cáo doanh thu) và Lễ tân (đặt phòng, nhận/trả phòng, khách hàng).
 - **Sơ đồ phòng theo tầng**, vòng đời trạng thái: Trống → Có khách → Đang dọn → Trống, cùng trạng thái Bảo trì.
 - **Tìm phòng trống** theo khoảng ngày, số khách, loại phòng.
@@ -37,7 +50,7 @@ flowchart LR
 | `HotelDesk.Application` | Service theo từng tính năng, DTO kèm DataAnnotations, phân trang, các exception nghiệp vụ. Chỉ biết interface `IApplicationDbContext`. |
 | `HotelDesk.Infrastructure` | `AppDbContext` (EF Core + Pomelo MySQL), cấu hình bảng và index, migration, tạo JWT, băm mật khẩu BCrypt, dữ liệu mẫu. |
 | `HotelDesk.Api` | Controller mỏng, xác thực JWT, phân quyền theo vai trò, `GlobalExceptionHandler` chuyển exception thành HTTP status. |
-| `tests/HotelDesk.Tests` | 25 test xUnit trên SQLite in-memory dùng schema thật, với đồng hồ cố định (`TimeProvider`). |
+| `tests/HotelDesk.Tests` | 41 test xUnit trên SQLite in-memory dùng schema thật, với đồng hồ cố định (`TimeProvider`). |
 | `client` | Vue 3 SPA. |
 
 ## Các quy tắc nghiệp vụ chính
@@ -76,7 +89,7 @@ dotnet run --launch-profile http          # http://localhost:5175, Swagger: /swa
 # 3. Frontend (terminal khác)
 cd client
 npm ci
-npm run dev                               # http://localhost:5173
+npm run dev                               # Trang khách: http://localhost:5173 · Quản trị: http://localhost:5173/admin
 ```
 
 Cấu hình nằm ở `src/HotelDesk.Api/appsettings.json`:
@@ -89,6 +102,7 @@ Cấu hình nằm ở `src/HotelDesk.Api/appsettings.json`:
 | --- | --- | --- |
 | Quản trị viên | `admin` | `Admin@123` |
 | Lễ tân | `letan` | `Letan@123` |
+| Khách (trang web) | `an.nguyen@example.com` hoặc `0912345678` | `Khach@123` |
 
 **Production:**
 - Đặt khóa ký JWT qua biến môi trường `Jwt__SigningKey`, tối thiểu 32 ký tự. Ứng dụng từ chối khởi động nếu thiếu khóa.
@@ -108,7 +122,11 @@ Các test bao phủ:
 - tính hóa đơn (số đêm, dịch vụ, giảm giá, tiền cọc), trả phòng trong ngày, giảm giá vượt tổng;
 - giữ đơn giá dịch vụ tại thời điểm dùng;
 - hủy sau khi nhận phòng;
-- vòng đời trạng thái phòng.
+- vòng đời trạng thái phòng;
+- đặt phòng trực tuyến: tự xếp phòng trống, bỏ qua phòng đã đặt hoặc bảo trì, báo hết phòng, vượt sức chứa;
+- đếm phòng trống theo loại phòng;
+- khách chỉ xem và hủy được đơn của mình;
+- đăng ký/đăng nhập khách, không cho đăng ký bằng số điện thoại của khách lễ tân đã tạo (tránh xem trộm lịch sử lưu trú).
 
 ## API chính
 
@@ -124,6 +142,15 @@ Các test bao phủ:
 | GET | `/api/reports/dashboard` | Nhân viên |
 | GET | `/api/reports/revenue?from&to` | Admin |
 | GET/POST/PUT | `/api/users` | Admin |
+| GET | `/api/contact-messages`, `/api/contact-messages/unread-count` | Nhân viên |
+| PUT | `/api/contact-messages/{id}/read` | Nhân viên |
+| GET | `/api/public/room-types`, `/api/public/services`, `/api/public/availability?checkIn&checkOut&guests` | Công khai |
+| POST | `/api/public/contact` | Công khai, giới hạn 10 lần/phút/IP |
+| POST | `/api/guest/register`, `/api/guest/login` | Công khai, giới hạn 10 lần/phút/IP |
+| GET | `/api/guest/me`, `/api/guest/bookings` | Khách |
+| POST | `/api/guest/bookings`, `/api/guest/bookings/{id}/cancel` | Khách |
+
+Token của khách mang vai trò `Customer`, không gọi được API nhân viên (403).
 
 Danh sách đầy đủ có tại Swagger UI: `http://localhost:5175/swagger`.
 

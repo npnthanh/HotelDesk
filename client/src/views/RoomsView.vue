@@ -68,7 +68,7 @@ onMounted(load)
           <button v-if="room.status === 'Cleaning'" class="btn btn-sm" :disabled="busyId === room.id" @click="changeStatus(room, 'MarkCleaned')">Dọn xong</button>
           <button v-if="room.status === 'Available'" class="btn btn-sm" :disabled="busyId === room.id" @click="changeStatus(room, 'StartMaintenance')">Bảo trì</button>
           <button v-if="room.status === 'Maintenance'" class="btn btn-sm" :disabled="busyId === room.id" @click="changeStatus(room, 'FinishMaintenance')">Hết bảo trì</button>
-          <RouterLink v-if="room.status === 'Occupied'" class="btn btn-sm" :to="{ path: '/bookings', query: { keyword: room.number, status: 'CheckedIn' } }">Xem đơn</RouterLink>
+          <RouterLink v-if="room.status === 'Occupied'" class="btn btn-sm" :to="{ path: '/admin/bookings', query: { keyword: room.number, status: 'CheckedIn' } }">Xem đơn</RouterLink>
         </div>
       </div>
     </div>

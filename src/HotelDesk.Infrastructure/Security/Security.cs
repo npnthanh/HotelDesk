@@ -25,7 +25,27 @@ public class JwtTokenService(IOptions<JwtOptions> options, TimeProvider clock) :
 {
     private readonly JwtOptions _options = options.Value;
 
-    public AccessToken CreateToken(User user)
+    /// <summary>Vai trò trong token của khách đặt phòng trên trang web.</summary>
+    public const string CustomerRole = "Customer";
+
+    public AccessToken CreateToken(User user) => Create(
+    [
+        new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
+        new Claim(JwtRegisteredClaimNames.UniqueName, user.Username),
+        new Claim(ClaimTypes.Name, user.FullName),
+        new Claim(ClaimTypes.Role, user.Role.ToString())
+    ]);
+
+    // Sub của khách là Id trong bảng Customers, khác bảng Users của nhân viên.
+    // Vai trò Customer không nằm trong Roles.Staff nên token khách không gọi được API nhân viên.
+    public AccessToken CreateToken(Customer customer) => Create(
+    [
+        new Claim(JwtRegisteredClaimNames.Sub, customer.Id.ToString()),
+        new Claim(ClaimTypes.Name, customer.FullName),
+        new Claim(ClaimTypes.Role, CustomerRole)
+    ]);
+
+    private AccessToken Create(IEnumerable<Claim> claims)
     {
         var expiresAt = clock.GetUtcNow().UtcDateTime.AddMinutes(_options.ExpiryMinutes);
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_options.SigningKey));
@@ -36,13 +56,7 @@ public class JwtTokenService(IOptions<JwtOptions> options, TimeProvider clock) :
             Audience = _options.Audience,
             Expires = expiresAt,
             SigningCredentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256),
-            Subject = new ClaimsIdentity(
-            [
-                new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
-                new Claim(JwtRegisteredClaimNames.UniqueName, user.Username),
-                new Claim(ClaimTypes.Name, user.FullName),
-                new Claim(ClaimTypes.Role, user.Role.ToString())
-            ])
+            Subject = new ClaimsIdentity(claims)
         };
 
         return new AccessToken(new JsonWebTokenHandler().CreateToken(descriptor), expiresAt);

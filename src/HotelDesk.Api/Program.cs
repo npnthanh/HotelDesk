@@ -36,6 +36,7 @@ builder.Services
         };
     });
 builder.Services.AddAuthorization();
+builder.Services.AddHotelRateLimits();
 
 var allowedOrigins = builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? [];
 builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod()));
@@ -46,7 +47,7 @@ builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document,
     {
         Title = "HotelDesk API",
         Version = "v1",
-        Description = "API quản lý khách sạn: phòng, khách hàng, đặt phòng, nhận/trả phòng, hóa đơn và báo cáo."
+        Description = "API quản lý khách sạn: phòng, khách hàng, đặt phòng, nhận/trả phòng, hóa đơn, báo cáo, cùng API cho trang web của khách (/api/public, /api/guest)."
     };
     document.Components ??= new OpenApiComponents();
     document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
@@ -83,6 +84,7 @@ app.UseSwaggerUI(o =>
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapControllers();
 app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();

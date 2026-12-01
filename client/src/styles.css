@@ -69,6 +69,7 @@ tr.clickable:hover { background: #f9fafb; }
 .badge.cleaning { background: var(--amber-soft); color: var(--amber); }
 .badge.maintenance, .badge.cancelled { background: var(--red-soft); color: var(--danger); }
 .badge.checked-out { background: var(--gray-soft); color: var(--muted); }
+.badge.online { background: #ede9fe; color: #6d28d9; }
 
 .alert { padding: 10px 12px; border-radius: 6px; margin-bottom: 12px; font-size: 14px; }
 .alert-error { background: var(--red-soft); color: var(--danger); }
