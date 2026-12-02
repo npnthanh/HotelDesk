@@ -18,9 +18,16 @@ public class SeedOptions
 
     /// <summary>Mật khẩu tài khoản khách demo (khách hàng có SĐT 0912345678) để thử trang web đặt phòng.</summary>
     public string GuestPassword { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Bản chạy thật: tạo tài khoản quản trị đầu tiên khi bảng Users còn trống (đặt qua biến môi trường
+    /// Seed__InitialAdminPassword). Sau khi đăng nhập, admin tạo tài khoản lễ tân và có thể bỏ biến này.
+    /// </summary>
+    public string InitialAdminUsername { get; set; } = "admin";
+    public string InitialAdminPassword { get; set; } = string.Empty;
 }
 
-/// <summary>Áp dụng migration và tạo dữ liệu mẫu cho môi trường phát triển nếu database còn trống.</summary>
+/// <summary>Áp dụng migration; tạo tài khoản admin đầu tiên (bản chạy thật) hoặc dữ liệu mẫu (phát triển) nếu database còn trống.</summary>
 public class DataSeeder(AppDbContext db, IPasswordHasher hasher, IOptions<SeedOptions> options, TimeProvider clock, ILogger<DataSeeder> logger)
 {
     public async Task RunAsync(CancellationToken ct = default)
@@ -28,9 +35,28 @@ public class DataSeeder(AppDbContext db, IPasswordHasher hasher, IOptions<SeedOp
         await db.Database.MigrateAsync(ct);
 
         var seed = options.Value;
-        if (!seed.Enabled) return;
+        if (!seed.Enabled)
+        {
+            await EnsureInitialAdminAsync(seed, ct);
+            return;
+        }
         if (!await db.Users.AnyAsync(ct)) await SeedSampleDataAsync(seed, ct);
         await SeedGuestAccountAsync(seed, ct);
+    }
+
+    private async Task EnsureInitialAdminAsync(SeedOptions seed, CancellationToken ct)
+    {
+        if (await db.Users.AnyAsync(ct)) return;
+        if (seed.InitialAdminPassword.Length < 8)
+        {
+            logger.LogWarning("Chưa có tài khoản nhân viên nào. Đặt Seed__InitialAdminPassword (tối thiểu 8 ký tự) rồi khởi động lại để tạo tài khoản quản trị đầu tiên.");
+            return;
+        }
+
+        var username = seed.InitialAdminUsername.Trim().ToLowerInvariant();
+        db.Users.Add(new User { Username = username, FullName = "Quản trị viên", Role = UserRole.Admin, PasswordHash = hasher.Hash(seed.InitialAdminPassword) });
+        await db.SaveChangesAsync(ct);
+        logger.LogInformation("Đã tạo tài khoản quản trị đầu tiên: {Username}.", username);
     }
 
     private async Task SeedSampleDataAsync(SeedOptions seed, CancellationToken ct)
@@ -94,7 +120,8 @@ public class DataSeeder(AppDbContext db, IPasswordHasher hasher, IOptions<SeedOp
             CheckInDate = today.AddDays(-1),
             CheckOutDate = today.AddDays(1),
             Guests = 2,
-            Deposit = 200_000
+            Deposit = 200_000,
+            PricePerNight = rooms[0].RoomType.PricePerNight
         };
         db.Bookings.Add(inHouse);
         inHouse.CheckIn(now.AddDays(-1));
@@ -110,6 +137,7 @@ public class DataSeeder(AppDbContext db, IPasswordHasher hasher, IOptions<SeedOp
             CheckOutDate = today.AddDays(2),
             Guests = 2,
             Deposit = 500_000,
+            PricePerNight = rooms[3].RoomType.PricePerNight,
             Note = "Khách xin nhận phòng sớm"
         });
 

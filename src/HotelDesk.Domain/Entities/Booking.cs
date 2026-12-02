@@ -18,6 +18,12 @@ public class Booking : BaseEntity
     public DateOnly CheckOutDate { get; set; }
     public int Guests { get; set; } = 1;
     public decimal Deposit { get; set; }
+
+    /// <summary>
+    /// Giá mỗi đêm chốt tại thời điểm đặt. Hóa đơn tính theo giá này, nên đổi giá loại phòng
+    /// sau khi khách đã đặt không làm thay đổi số tiền khách phải trả.
+    /// </summary>
+    public decimal PricePerNight { get; set; }
     public string? Note { get; set; }
     public BookingSource Source { get; set; } = BookingSource.FrontDesk;
     public BookingStatus Status { get; private set; } = BookingStatus.Reserved;
@@ -89,7 +95,7 @@ public class Booking : BaseEntity
             throw new DomainException("Giảm giá không được âm.");
 
         var nights = CalculateNights(now);
-        var pricePerNight = Room.RoomType.PricePerNight;
+        var pricePerNight = PricePerNight;
         var roomCharge = nights * pricePerNight;
         var serviceCharge = ServiceUsages.Sum(s => s.Amount);
         var subtotal = roomCharge + serviceCharge;

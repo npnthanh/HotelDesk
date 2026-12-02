@@ -23,4 +23,11 @@ public class UsersController(IUserService service) : ControllerBase
         var currentUserId = int.Parse(User.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? User.FindFirstValue(ClaimTypes.NameIdentifier)!);
         return service.SetActiveAsync(id, request.IsActive, currentUserId, ct);
     }
+
+    [HttpPut("{id:int}/password")]
+    public async Task<IActionResult> ResetPassword(int id, ResetPasswordRequest request, CancellationToken ct)
+    {
+        await service.ResetPasswordAsync(id, request.Password, ct);
+        return NoContent();
+    }
 }

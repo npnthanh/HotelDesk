@@ -70,6 +70,7 @@ public class BookingConfiguration : IEntityTypeConfiguration<Booking>
     {
         b.Property(x => x.Code).HasMaxLength(20).IsRequired();
         b.Property(x => x.Deposit).HasPrecision(18, 2);
+        b.Property(x => x.PricePerNight).HasPrecision(18, 2);
         b.Property(x => x.Note).HasMaxLength(500);
         b.Property(x => x.Source).HasDefaultValue(BookingSource.FrontDesk).HasSentinel(0);
         b.HasIndex(x => x.Code).IsUnique();

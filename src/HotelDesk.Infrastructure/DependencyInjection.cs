@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using HotelDesk.Application.Abstractions;
 using HotelDesk.Infrastructure.Persistence;
 using HotelDesk.Infrastructure.Security;
+using HotelDesk.Infrastructure.Time;
 
 namespace HotelDesk.Infrastructure;
 
@@ -29,6 +30,9 @@ public static class DependencyInjection
             .Validate(o => o.SigningKey.Length >= 32, "Jwt:SigningKey phải dài ít nhất 32 ký tự.")
             .ValidateOnStart();
         services.Configure<SeedOptions>(configuration.GetSection(SeedOptions.Section));
+
+        // Mọi "hôm nay", "bây giờ" trong nghiệp vụ tính theo giờ khách sạn, không theo giờ máy chủ.
+        services.AddSingleton<TimeProvider>(HotelTimeProvider.Create(configuration["Hotel:TimeZone"]));
 
         services.AddSingleton<IPasswordHasher, BcryptPasswordHasher>();
         services.AddSingleton<ITokenService, JwtTokenService>();

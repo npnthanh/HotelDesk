@@ -17,11 +17,15 @@ public record CreateUserRequest(
 
 public record SetUserActiveRequest(bool IsActive);
 
+public record ResetPasswordRequest(
+    [Required, StringLength(100, MinimumLength = 8, ErrorMessage = "Mật khẩu phải có ít nhất 8 ký tự.")] string Password);
+
 public interface IUserService
 {
     Task<IReadOnlyList<UserDto>> GetAllAsync(CancellationToken ct);
     Task<UserDto> CreateAsync(CreateUserRequest request, CancellationToken ct);
     Task<UserDto> SetActiveAsync(int id, bool isActive, int currentUserId, CancellationToken ct);
+    Task ResetPasswordAsync(int id, string password, CancellationToken ct);
 }
 
 public class UserService(IApplicationDbContext db, IPasswordHasher hasher) : IUserService
@@ -59,5 +63,13 @@ public class UserService(IApplicationDbContext db, IPasswordHasher hasher) : IUs
         user.IsActive = isActive;
         await db.SaveChangesAsync(ct);
         return new UserDto(user.Id, user.Username, user.FullName, user.Role, user.IsActive);
+    }
+
+    /// <summary>Quản trị viên đặt mật khẩu mới cho nhân viên quên mật khẩu (kể cả cho chính mình).</summary>
+    public async Task ResetPasswordAsync(int id, string password, CancellationToken ct)
+    {
+        var user = await db.Users.FindAsync([id], ct) ?? throw new NotFoundException("tài khoản", id);
+        user.PasswordHash = hasher.Hash(password);
+        await db.SaveChangesAsync(ct);
     }
 }

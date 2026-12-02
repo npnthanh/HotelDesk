@@ -16,7 +16,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
-        services.AddSingleton(TimeProvider.System);
+        // TimeProvider (đồng hồ theo múi giờ khách sạn) do Infrastructure đăng ký.
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IRoomTypeService, RoomTypeService>();
         services.AddScoped<IRoomService, RoomService>();

@@ -98,6 +98,7 @@ public class BookingService(IApplicationDbContext db, TimeProvider clock) : IBoo
             CheckOutDate = request.CheckOutDate,
             Guests = request.Guests,
             Deposit = request.Deposit,
+            PricePerNight = room.RoomType.PricePerNight,
             Note = request.Note?.Trim()
         };
         db.Bookings.Add(booking);
@@ -208,6 +209,7 @@ public class BookingService(IApplicationDbContext db, TimeProvider clock) : IBoo
                 CheckInDate = request.CheckInDate,
                 CheckOutDate = request.CheckOutDate,
                 Guests = request.Guests,
+                PricePerNight = type.PricePerNight,
                 Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim(),
                 Source = BookingSource.Online
             };
@@ -254,7 +256,7 @@ public class BookingService(IApplicationDbContext db, TimeProvider clock) : IBoo
     private static GuestBookingDto ToGuestDto(Booking b)
     {
         var nights = b.CheckOutDate.DayNumber - b.CheckInDate.DayNumber;
-        var price = b.Room.RoomType.PricePerNight;
+        var price = b.PricePerNight;
         return new GuestBookingDto(
             b.Id, b.Code, b.Room.RoomType.Name, b.Room.Number,
             b.CheckInDate, b.CheckOutDate, b.Guests, nights,
@@ -310,7 +312,7 @@ public class BookingService(IApplicationDbContext db, TimeProvider clock) : IBoo
                 b.Invoice.ServiceCharge, b.Invoice.Discount, b.Invoice.Deposit, b.Invoice.Total,
                 b.Invoice.AmountDue, b.Invoice.PaymentMethod, b.Invoice.IssuedAt);
 
-        return new BookingDetailDto(item, b.Note, b.Room.RoomType.PricePerNight,
+        return new BookingDetailDto(item, b.Note, b.PricePerNight,
             b.ActualCheckInAt, b.ActualCheckOutAt, services, invoice);
     }
 }

@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using HotelDesk.Api.Infrastructure;
@@ -38,6 +39,20 @@ builder.Services
 builder.Services.AddAuthorization();
 builder.Services.AddHotelRateLimits();
 
+// Chạy sau reverse proxy (Caddy/Nginx): lấy IP thật của người dùng từ X-Forwarded-For để giới hạn
+// đăng nhập theo từng người, không phải theo IP của proxy (mọi người sẽ chung một giới hạn).
+// Mặc định chỉ tin proxy chạy trên cùng máy (loopback). Bản Docker đặt ReverseProxy:TrustAllProxies=true
+// vì cổng API không mở ra ngoài, chỉ container proxy gọi tới được.
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    if (builder.Configuration.GetValue<bool>("ReverseProxy:TrustAllProxies"))
+    {
+        options.KnownIPNetworks.Clear();
+        options.KnownProxies.Clear();
+    }
+});
+
 var allowedOrigins = builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? [];
 builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod()));
 
@@ -65,21 +80,27 @@ builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document,
 
 var app = builder.Build();
 
-if (app.Environment.IsDevelopment())
+// Áp dụng migration ở mọi môi trường; tạo tài khoản admin đầu tiên nếu chưa có (production)
+// hoặc dữ liệu mẫu khi Seed:Enabled (development).
+using (var scope = app.Services.CreateScope())
 {
-    using var scope = app.Services.CreateScope();
     await scope.ServiceProvider.GetRequiredService<DataSeeder>().RunAsync();
 }
 
+app.UseForwardedHeaders();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
-app.MapOpenApi();
-app.UseSwaggerUI(o =>
+// Tài liệu API chỉ mở khi phát triển (hoặc bật Swagger:Enabled), không công khai trên bản chạy thật.
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Swagger:Enabled"))
 {
-    o.SwaggerEndpoint("/openapi/v1.json", "HotelDesk API v1");
-    o.RoutePrefix = "swagger";
-});
+    app.MapOpenApi();
+    app.UseSwaggerUI(o =>
+    {
+        o.SwaggerEndpoint("/openapi/v1.json", "HotelDesk API v1");
+        o.RoutePrefix = "swagger";
+    });
+}
 
 app.UseCors();
 app.UseAuthentication();
