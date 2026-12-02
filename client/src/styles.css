@@ -56,6 +56,26 @@ label.field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; 
 input, select, textarea { font: inherit; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; background: #fff; color: var(--text); min-width: 0; }
 input:focus, select:focus { outline: 2px solid var(--primary-soft); border-color: var(--primary); }
 
+/* Ô chọn / chọn ngày tự làm (components/UiSelect, UiDatePicker): cùng khung với ô nhập. */
+:root {
+  /* Cao bằng ô <input> bên cạnh. */
+  --ui-trigger-height: 0;
+  --ui-line-height: normal;
+  --ui-trigger-border: 1px solid var(--border);
+  --ui-trigger-bg: #fff;
+  --ui-trigger-color: var(--text);
+  --ui-accent: var(--primary);
+  --ui-focus: #93c5fd;
+  --ui-hover: #f3f4f6;
+  --ui-range: var(--primary-soft);
+  --ui-muted: var(--muted);
+  --ui-pop-border: 1px solid var(--border);
+  --ui-pop-font-size: 14px;
+}
+/* Ô <input> trong label.field nhận cỡ chữ 13px của nhãn; ô chọn đi cùng cũng vậy cho bằng nhau. */
+label.field .ui-ctl { font-size: inherit; color: var(--text); }
+.ui-date { min-width: 160px; }
+
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); font-size: 14px; }
 th { color: var(--muted); font-weight: 500; font-size: 13px; }
@@ -81,3 +101,14 @@ tr.clickable:hover { background: #f9fafb; }
 .kv dt { color: var(--muted); }
 .kv dd { margin: 0; }
 .total-row td { font-weight: 700; border-bottom: none; }
+
+/* In: chỉ in phần .print-only (ví dụ phiếu thanh toán), ẩn menu và giao diện thao tác. */
+.print-only { display: none; }
+@media print {
+  @page { size: A5; margin: 12mm; }
+  :root, body { background: #fff; }
+  .sidebar, .no-print { display: none !important; }
+  .shell { display: block; min-height: 0; }
+  .content { padding: 0; max-width: none; }
+  .print-only { display: block; }
+}

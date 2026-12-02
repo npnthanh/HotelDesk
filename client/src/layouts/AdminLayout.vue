@@ -18,6 +18,12 @@ const menu = [
   { to: '/admin/customers', label: 'Khách hàng' },
   { to: '/admin/messages', label: 'Liên hệ', badge: true }
 ]
+const adminMenu = [
+  { to: '/admin/room-types', label: 'Hạng phòng & giá' },
+  { to: '/admin/services', label: 'Dịch vụ' },
+  { to: '/admin/revenue', label: 'Doanh thu' },
+  { to: '/admin/users', label: 'Tài khoản' }
+]
 
 const isActive = (to) => (to === '/admin' ? route.path === '/admin' : route.path.startsWith(to))
 
@@ -42,6 +48,10 @@ watch(() => route.path, inbox.refresh)
           {{ item.label }}
           <span v-if="item.badge && inbox.unread" class="nav-count">{{ inbox.unread }}</span>
         </RouterLink>
+        <template v-if="auth.isAdmin">
+          <div class="nav-section">Quản trị</div>
+          <RouterLink v-for="item in adminMenu" :key="item.to" :to="item.to" class="nav-link" :class="{ active: isActive(item.to) }">{{ item.label }}</RouterLink>
+        </template>
       </nav>
       <a href="/" target="_blank" rel="noopener" class="nav-link site-link">Xem trang khách sạn ↗</a>
       <div class="user">
@@ -59,5 +69,6 @@ watch(() => route.path, inbox.refresh)
 <style scoped>
 .nav-link { display: flex; justify-content: space-between; align-items: center; }
 .nav-count { background: #f59e0b; color: #111827; border-radius: 999px; font-size: 12px; font-weight: 700; padding: 0 7px; line-height: 20px; }
+.nav-section { margin: 18px 12px 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #64748b; }
 .site-link { margin-top: 16px; font-size: 13px; color: #94a3b8; }
 </style>

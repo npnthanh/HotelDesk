@@ -2,11 +2,13 @@
 import { onMounted, reactive, ref } from 'vue'
 import api from '../api'
 import { formatDateTime } from '../format'
+import UiSelect from '../components/UiSelect.vue'
 import { useInboxStore } from '../stores/inbox'
 
 const inbox = useInboxStore()
 const result = ref({ items: [], page: 1, totalPages: 0, totalCount: 0 })
 const query = reactive({ keyword: '', isRead: 'false', page: 1, pageSize: 15 })
+const readOptions = [{ value: 'false', label: 'Chưa đọc' }, { value: 'true', label: 'Đã đọc' }, { value: '', label: 'Tất cả' }]
 const error = ref('')
 const busyId = ref(null)
 
@@ -52,11 +54,7 @@ onMounted(load)
   <section class="card">
     <form class="row" style="margin-bottom: 12px" @submit.prevent="search">
       <input v-model="query.keyword" placeholder="Tên, email, SĐT, nội dung" style="flex: 1" />
-      <select v-model="query.isRead" @change="search">
-        <option value="false">Chưa đọc</option>
-        <option value="true">Đã đọc</option>
-        <option value="">Tất cả</option>
-      </select>
+      <UiSelect v-model="query.isRead" :options="readOptions" aria-label="Trạng thái đọc" style="min-width: 140px" @change="search" />
       <button class="btn">Tìm</button>
     </form>
 

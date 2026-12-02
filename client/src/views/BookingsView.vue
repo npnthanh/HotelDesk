@@ -2,7 +2,9 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api from '../api'
-import { bookingStatus, formatDate, formatMoney, isoDate, nightsBetween } from '../format'
+import { addDays, bookingStatus, formatDate, formatMoney, isoDate, nightsBetween } from '../format'
+import UiDatePicker from '../components/UiDatePicker.vue'
+import UiSelect from '../components/UiSelect.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -10,6 +12,7 @@ const router = useRouter()
 // ---------- Danh sách ----------
 const result = ref({ items: [], page: 1, totalPages: 0, totalCount: 0 })
 const query = reactive({ keyword: route.query.keyword ?? '', status: route.query.status ?? '', page: 1, pageSize: 15 })
+const statusOptions = [{ value: '', label: 'Tất cả trạng thái' }, ...Object.entries(bookingStatus).map(([value, s]) => ({ value, label: s.label }))]
 const error = ref('')
 
 async function load() {
@@ -137,8 +140,8 @@ onMounted(load)
 
     <h3 class="muted">2. Thời gian lưu trú</h3>
     <form class="row" @submit.prevent="findRooms">
-      <label class="field">Nhận phòng<input v-model="form.checkInDate" type="date" :min="isoDate()" required /></label>
-      <label class="field">Trả phòng<input v-model="form.checkOutDate" type="date" :min="form.checkInDate" required /></label>
+      <label class="field">Nhận phòng<UiDatePicker v-model="form.checkInDate" :min="isoDate()" :range-start="form.checkInDate" :range-end="form.checkOutDate" /></label>
+      <label class="field">Trả phòng<UiDatePicker v-model="form.checkOutDate" :min="addDays(form.checkInDate, 1)" :range-start="form.checkInDate" :range-end="form.checkOutDate" /></label>
       <label class="field">Số khách<input v-model.number="form.guests" type="number" min="1" max="20" style="width: 90px" /></label>
       <span class="muted" style="padding-bottom: 10px">{{ nights > 0 ? `${nights} đêm` : 'Ngày không hợp lệ' }}</span>
       <button class="btn" :disabled="nights <= 0">Tìm phòng trống</button>
@@ -164,10 +167,7 @@ onMounted(load)
   <section class="card">
     <form class="row" style="margin-bottom: 12px" @submit.prevent="search">
       <input v-model="query.keyword" placeholder="Mã đơn, tên khách, SĐT, số phòng" style="flex: 1" />
-      <select v-model="query.status" @change="search">
-        <option value="">Tất cả trạng thái</option>
-        <option v-for="(s, key) in bookingStatus" :key="key" :value="key">{{ s.label }}</option>
-      </select>
+      <UiSelect v-model="query.status" :options="statusOptions" aria-label="Trạng thái" style="min-width: 180px" @change="search" />
       <button class="btn">Tìm</button>
     </form>
 

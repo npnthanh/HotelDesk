@@ -48,7 +48,12 @@ const router = createRouter({
         { path: 'bookings', name: 'bookings', component: () => import('./views/BookingsView.vue') },
         { path: 'bookings/:id', name: 'booking-detail', component: () => import('./views/BookingDetailView.vue'), props: true },
         { path: 'customers', name: 'customers', component: () => import('./views/CustomersView.vue') },
-        { path: 'messages', name: 'messages', component: () => import('./views/MessagesView.vue') }
+        { path: 'messages', name: 'messages', component: () => import('./views/MessagesView.vue') },
+        // Chỉ quản trị viên (API cũng chặn vai trò khác bằng 403).
+        { path: 'room-types', name: 'room-types', component: () => import('./views/RoomTypesView.vue'), meta: { requiresAdmin: true } },
+        { path: 'services', name: 'services', component: () => import('./views/ServicesView.vue'), meta: { requiresAdmin: true } },
+        { path: 'revenue', name: 'revenue', component: () => import('./views/RevenueView.vue'), meta: { requiresAdmin: true } },
+        { path: 'users', name: 'users', component: () => import('./views/UsersView.vue'), meta: { requiresAdmin: true } }
       ]
     },
 
@@ -75,6 +80,7 @@ router.beforeEach((to, from) => {
 
   if (to.matched.some((r) => r.meta.requiresStaff) && !auth.isLoggedIn) return { name: 'login', query: { redirect: to.fullPath } }
   if (to.name === 'login' && auth.isLoggedIn) return { name: 'dashboard' }
+  if (to.matched.some((r) => r.meta.requiresAdmin) && !auth.isAdmin) return { name: 'dashboard' }
 
   if (to.matched.some((r) => r.meta.requiresGuest) && !guest.isLoggedIn) return { name: 'guest-login', query: { redirect: to.fullPath } }
   if ((to.name === 'guest-login' || to.name === 'guest-register') && guest.isLoggedIn) return safeRedirect(to.query.redirect) ?? '/'

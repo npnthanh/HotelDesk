@@ -1,0 +1,106 @@
+/*
+ * Giao diện chung của UiSelect và UiDatePicker.
+ * Màu và kích thước đi qua biến --ui-*: site/site.css đặt bộ màu trang khách, styles.css đặt bộ màu trang quản trị.
+ */
+.ui-ctl {
+  position: relative;
+  min-width: 0;
+  /* Ô nằm trong nhãn chữ in hoa (.vt-field) nên đặt lại kiểu chữ. */
+  font-size: var(--ui-font-size, 1rem);
+  letter-spacing: normal;
+  text-transform: none;
+  line-height: var(--ui-line-height, 1.4);
+}
+
+/* ---------- Nút mở ---------- */
+.ui-trigger {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  width: 100%; min-height: var(--ui-trigger-height, 38px); margin: 0;
+  padding: var(--ui-trigger-pad, 8px 10px);
+  border: var(--ui-trigger-border, 1px solid #d1d5db); border-radius: var(--ui-radius, 6px);
+  background: var(--ui-trigger-bg, #fff); color: var(--ui-trigger-color, inherit);
+  font: inherit; font-size: inherit; text-align: left; cursor: pointer;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+.ui-trigger:disabled { opacity: .5; cursor: not-allowed; }
+.ui-trigger__value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-trigger__value.is-placeholder { color: var(--ui-faint, #9ca3af); }
+.ui-trigger__icon { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--ui-icon, currentColor); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
+.ui-chevron { transition: transform .2s ease; }
+.is-open > .ui-trigger .ui-chevron { transform: rotate(180deg); }
+.ui-ctl.is-open > .ui-trigger { border-color: var(--ui-trigger-border-open, var(--ui-accent, #1d4ed8)); }
+
+/* ---------- Popup ---------- */
+.ui-pop {
+  /* Teleport ra ngoài và đặt fixed; top/left/min-width do usePopover tính theo vị trí ô. */
+  position: fixed; z-index: 90;
+  margin: 0; padding: 6px; box-sizing: border-box;
+  background: var(--ui-pop-bg, #fff); color: var(--ui-pop-color, #1f2937);
+  border: var(--ui-pop-border, 1px solid #e5e7eb); border-radius: var(--ui-radius, 6px);
+  box-shadow: var(--ui-shadow, 0 12px 32px rgba(15, 23, 42, .14));
+  font-size: var(--ui-pop-font-size, 15px); font-weight: var(--ui-pop-weight, 400);
+}
+/* Mở lên trên thì đổ bóng lên trên, không phủ tối chính ô đang chọn. */
+.ui-pop.is-up { box-shadow: var(--ui-shadow-up, 0 -12px 32px rgba(15, 23, 42, .14)); }
+
+.ui-pop-enter-active, .ui-pop-leave-active { transition: opacity .16s ease, transform .16s ease; }
+.ui-pop-enter-from, .ui-pop-leave-to { opacity: 0; transform: translateY(-4px); }
+.ui-pop.is-up.ui-pop-enter-from, .ui-pop.is-up.ui-pop-leave-to { transform: translateY(4px); }
+
+/* ---------- Danh sách lựa chọn ---------- */
+.ui-list { list-style: none; max-height: 280px; overflow-y: auto; overscroll-behavior: contain; }
+.ui-option {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 10px 12px; border-radius: var(--ui-item-radius, 4px);
+  cursor: pointer; white-space: nowrap; user-select: none;
+}
+.ui-option.is-active { background: var(--ui-hover, #f3f4f6); }
+.ui-option.is-selected { color: var(--ui-accent, #1d4ed8); font-weight: 500; }
+.ui-option--empty { color: var(--ui-faint, #9ca3af); cursor: default; }
+.ui-check { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- Lịch ---------- */
+.ui-cal { width: max-content; padding: 14px; }
+.ui-cal__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.ui-cal__title { font-family: var(--ui-title-font, inherit); font-size: 1.05em; font-weight: 500; color: var(--ui-title-color, inherit); }
+.ui-cal__nav {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 34px; height: 34px; padding: 0; border: 0; border-radius: var(--ui-item-radius, 4px);
+  background: transparent; color: inherit; cursor: pointer;
+}
+.ui-cal__nav svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.ui-cal__nav:hover:not(:disabled) { background: var(--ui-hover, #f3f4f6); }
+.ui-cal__nav:disabled { opacity: .3; cursor: not-allowed; }
+
+.ui-cal__grid { display: grid; grid-template-columns: repeat(7, var(--ui-cell, 36px)); row-gap: 2px; }
+.ui-cal__weekday {
+  display: flex; align-items: center; justify-content: center; height: 28px;
+  font-size: .72em; font-weight: 500; letter-spacing: .06em; color: var(--ui-muted, #6b7280);
+}
+.ui-day {
+  width: var(--ui-cell, 36px); height: var(--ui-cell, 36px); padding: 0;
+  border: 0; border-radius: var(--ui-item-radius, 4px);
+  background: transparent; color: inherit; font: inherit; font-size: .9em;
+  font-variant-numeric: tabular-nums; cursor: pointer;
+}
+.ui-day:hover:not([aria-disabled]):not(.is-selected) { background: var(--ui-hover, #f3f4f6); }
+.ui-day.is-outside { color: var(--ui-muted, #6b7280); opacity: .6; }
+.ui-day.is-today:not(.is-selected) { box-shadow: inset 0 0 0 1px var(--ui-accent, #1d4ed8); }
+.ui-day.is-range { background: var(--ui-range, rgba(29, 78, 216, .1)); border-radius: 0; }
+.ui-day.is-edge:not(.is-selected) { box-shadow: inset 0 0 0 1px var(--ui-accent, #1d4ed8); color: var(--ui-accent, #1d4ed8); }
+.ui-day.is-selected { background: var(--ui-accent, #1d4ed8); color: var(--ui-on-accent, #fff); font-weight: 600; opacity: 1; }
+.ui-day[aria-disabled] { opacity: .28; cursor: not-allowed; }
+
+.ui-cal__foot { display: flex; justify-content: flex-end; margin-top: 10px; padding-top: 10px; border-top: var(--ui-pop-border, 1px solid #e5e7eb); }
+.ui-cal__today {
+  padding: 6px 10px; border: 0; border-radius: var(--ui-item-radius, 4px); background: transparent;
+  color: var(--ui-accent, #1d4ed8); font: inherit; font-size: .85em; font-weight: 500; cursor: pointer;
+}
+.ui-cal__today:hover:not(:disabled) { background: var(--ui-hover, #f3f4f6); }
+.ui-cal__today:disabled { opacity: .35; cursor: not-allowed; }
+
+.ui-ctl :focus-visible, .ui-pop :focus-visible { outline: 2px solid var(--ui-focus, var(--ui-accent, #1d4ed8)); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-pop-enter-active, .ui-pop-leave-active, .ui-chevron, .ui-trigger { transition: none; }
+}

@@ -1,7 +1,11 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import api from '../api'
 import { formatMoney, roomStatus } from '../format'
+import { useAuthStore } from '../stores/auth'
+import UiSelect from '../components/UiSelect.vue'
+
+const auth = useAuthStore()
 
 const rooms = ref([])
 const filter = ref('')
@@ -27,6 +31,55 @@ async function load() {
   }
 }
 
+// ---------- Quản lý phòng (chỉ quản trị viên) ----------
+const roomTypes = ref([])
+const typeOptions = computed(() => roomTypes.value.map((t) => ({ value: t.id, label: `${t.name} · ${formatMoney(t.pricePerNight)}` })))
+const editing = ref(false)
+const saving = ref(false)
+const message = ref('')
+const emptyForm = () => ({ id: null, number: '', floor: 1, roomTypeId: roomTypes.value[0]?.id ?? null, note: '' })
+const form = reactive({ id: null, number: '', floor: 1, roomTypeId: null, note: '' })
+
+function openForm(room) {
+  Object.assign(form, room ? { id: room.id, number: room.number, floor: room.floor, roomTypeId: room.roomTypeId, note: room.note ?? '' } : emptyForm())
+  editing.value = true
+  error.value = ''
+  message.value = ''
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+async function saveRoom() {
+  error.value = ''
+  message.value = ''
+  saving.value = true
+  try {
+    const body = { number: form.number, floor: form.floor, roomTypeId: form.roomTypeId, note: form.note || null }
+    if (form.id) await api.put(`/rooms/${form.id}`, body)
+    else await api.post('/rooms', body)
+    message.value = form.id ? `Đã cập nhật phòng ${form.number}.` : `Đã thêm phòng ${form.number}.`
+    editing.value = false
+    await load()
+  } catch (e) {
+    error.value = e.message
+  } finally {
+    saving.value = false
+  }
+}
+
+async function deleteRoom() {
+  if (!confirm(`Xóa phòng ${form.number}? Phòng đã có lịch sử đặt phòng thì không xóa được, hãy chuyển sang bảo trì.`)) return
+  error.value = ''
+  message.value = ''
+  try {
+    await api.delete(`/rooms/${form.id}`)
+    message.value = `Đã xóa phòng ${form.number}.`
+    editing.value = false
+    await load()
+  } catch (e) {
+    error.value = e.message
+  }
+}
+
 async function changeStatus(room, action) {
   error.value = ''
   busyId.value = room.id
@@ -40,12 +93,34 @@ async function changeStatus(room, action) {
   }
 }
 
-onMounted(load)
+onMounted(async () => {
+  await load()
+  if (auth.isAdmin) roomTypes.value = await api.get('/room-types')
+})
 </script>
 
 <template>
-  <h1>Sơ đồ phòng</h1>
+  <div class="row" style="margin-bottom: 16px">
+    <h1 style="margin: 0">Sơ đồ phòng</h1>
+    <div class="spacer" />
+    <button v-if="auth.isAdmin && !editing" class="btn btn-primary" @click="openForm(null)">+ Thêm phòng</button>
+  </div>
   <div v-if="error" class="alert alert-error">{{ error }}</div>
+  <div v-if="message" class="alert alert-success">{{ message }}</div>
+
+  <form v-if="editing" class="card" @submit.prevent="saveRoom">
+    <h2>{{ form.id ? `Sửa phòng ${form.number}` : 'Thêm phòng' }}</h2>
+    <div class="row">
+      <label class="field">Số phòng<input v-model="form.number" required maxlength="10" placeholder="101" style="width: 110px" /></label>
+      <label class="field">Tầng<input v-model.number="form.floor" type="number" min="0" max="200" required style="width: 80px" /></label>
+      <label class="field">Hạng phòng<UiSelect v-model="form.roomTypeId" :options="typeOptions" placeholder="Chọn hạng phòng" style="min-width: 230px" /></label>
+      <label class="field" style="flex: 1">Ghi chú<input v-model="form.note" maxlength="500" /></label>
+      <button class="btn btn-primary" :disabled="saving || !form.roomTypeId">{{ form.id ? 'Lưu' : 'Thêm' }}</button>
+      <button v-if="form.id" type="button" class="btn btn-danger" @click="deleteRoom">Xóa phòng</button>
+      <button type="button" class="btn" @click="editing = false">Hủy</button>
+    </div>
+    <p v-if="!roomTypes.length" class="muted" style="margin: 10px 0 0">Chưa có hạng phòng. Hãy tạo ở mục <RouterLink to="/admin/room-types">Hạng phòng &amp; giá</RouterLink> trước.</p>
+  </form>
 
   <div class="row" style="margin-bottom: 16px">
     <button class="btn btn-sm" :class="{ 'btn-primary': !filter }" @click="filter = ''">Tất cả ({{ rooms.length }})</button>
@@ -69,6 +144,7 @@ onMounted(load)
           <button v-if="room.status === 'Available'" class="btn btn-sm" :disabled="busyId === room.id" @click="changeStatus(room, 'StartMaintenance')">Bảo trì</button>
           <button v-if="room.status === 'Maintenance'" class="btn btn-sm" :disabled="busyId === room.id" @click="changeStatus(room, 'FinishMaintenance')">Hết bảo trì</button>
           <RouterLink v-if="room.status === 'Occupied'" class="btn btn-sm" :to="{ path: '/admin/bookings', query: { keyword: room.number, status: 'CheckedIn' } }">Xem đơn</RouterLink>
+          <button v-if="auth.isAdmin" class="btn btn-sm btn-ghost" @click="openForm(room)">Sửa</button>
         </div>
       </div>
     </div>
@@ -83,5 +159,5 @@ onMounted(load)
 .room.cleaning { border-left-color: var(--amber); }
 .room.maintenance { border-left-color: var(--danger); }
 .room-head { display: flex; justify-content: space-between; align-items: center; font-size: 16px; }
-.room-actions { margin-top: 6px; min-height: 28px; }
+.room-actions { margin-top: 6px; min-height: 28px; display: flex; flex-wrap: wrap; gap: 4px; }
 </style>
