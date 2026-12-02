@@ -62,6 +62,7 @@ flowchart LR
 **Tính tiền khi trả phòng.**
 - Số đêm = ngày trả thực tế − ngày nhận phòng, tối thiểu 1 đêm.
 - Hóa đơn = số đêm × giá phòng + tổng dịch vụ − giảm giá. Giảm giá không được vượt tổng.
+- Giá phòng được chốt lúc đặt (cột `Bookings.PricePerNight`): đổi giá hạng phòng sau đó chỉ áp dụng cho đơn mới.
 - Khách cần trả = hóa đơn − tiền cọc.
 - Đơn giá dịch vụ được lưu tại thời điểm sử dụng, nên đổi bảng giá sau đó không làm sai hóa đơn cũ.
 
@@ -104,10 +105,12 @@ Cấu hình nằm ở `src/HotelDesk.Api/appsettings.json`:
 | Lễ tân | `letan` | `Letan@123` |
 | Khách (trang web) | `an.nguyen@example.com` hoặc `0912345678` | `Khach@123` |
 
-**Production:**
-- Đặt khóa ký JWT qua biến môi trường `Jwt__SigningKey`, tối thiểu 32 ký tự. Ứng dụng từ chối khởi động nếu thiếu khóa.
-- Đặt chuỗi kết nối qua `ConnectionStrings__Default`.
-- Chạy migration bằng `dotnet ef database update`.
+**Triển khai thật** (Docker Compose, HTTPS tự động, sao lưu database mỗi đêm): xem [deploy/README.md](deploy/README.md).
+- Khi khởi động, ứng dụng tự áp migration ở mọi môi trường.
+- Database còn trống thì tạo tài khoản `admin` từ biến `Seed__InitialAdminPassword`.
+- Khóa ký JWT đặt qua biến `Jwt__SigningKey` (tối thiểu 32 ký tự). Ứng dụng từ chối khởi động nếu thiếu khóa.
+- "Hôm nay" và giờ ghi nhận tính theo `Hotel:TimeZone` (mặc định `Asia/Ho_Chi_Minh`), không theo múi giờ máy chủ.
+- Swagger chỉ bật ở Development (hoặc khi đặt `Swagger:Enabled=true`).
 
 ## Kiểm thử
 

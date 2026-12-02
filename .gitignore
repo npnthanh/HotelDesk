@@ -485,3 +485,6 @@ $RECYCLE.BIN/
 client/node_modules/
 client/dist/
 
+
+# Bản sao lưu database trên máy chủ triển khai
+deploy/backups/

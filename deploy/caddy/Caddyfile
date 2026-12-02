@@ -1,0 +1,42 @@
+# Caddy: tự lấy và gia hạn chứng chỉ HTTPS, phục vụ giao diện Vue, chuyển /api sang backend.
+# Biến môi trường (đặt trong deploy/.env):
+#   SITE_ADDRESS  tên miền (hotel.example.com) hoặc tên/IP trong mạng nội bộ (192.168.1.10)
+#   TLS_MODE      email của bạn để lấy chứng chỉ Let's Encrypt (cần tên miền thật trỏ về máy chủ),
+#                 hoặc "internal" để Caddy tự cấp chứng chỉ cho mạng nội bộ
+#   GUEST_SITE    off (mặc định): chỉ mở trang quản trị cho lễ tân; on: mở cả trang web đặt phòng cho khách
+
+{
+	# Không cố cài chứng chỉ gốc vào hệ điều hành (trong container không có, ngoài container cần quyền admin).
+	skip_install_trust
+}
+
+{$SITE_ADDRESS} {
+	tls {$TLS_MODE}
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# route giữ đúng thứ tự viết bên dưới (Caddy tự sắp xếp lại các chỉ thị nếu không có route).
+	route {
+		import guest-site-{$GUEST_SITE:off}.caddy
+
+		reverse_proxy /api/* {$API_UPSTREAM:api:8080}
+		reverse_proxy /health {$API_UPSTREAM:api:8080}
+
+		# File build của Vite có mã băm trong tên, cache lâu được; index.html thì không cache.
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		@html path / /index.html /admin /admin/*
+		header @html Cache-Control "no-cache"
+
+		root * {$WEB_ROOT:/srv}
+		try_files {path} /index.html
+		file_server
+	}
+}

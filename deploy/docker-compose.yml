@@ -1,0 +1,88 @@
+# HotelDesk bản chạy thật. Hướng dẫn: deploy/README.md
+#   cp .env.example .env   (rồi điền giá trị)
+#   docker compose up -d --build
+name: hoteldesk
+
+services:
+  db:
+    image: mariadb:10.11
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Đặt DB_ROOT_PASSWORD trong .env}
+      MARIADB_DATABASE: hoteldesk
+      MARIADB_USER: hoteldesk
+      MARIADB_PASSWORD: ${DB_PASSWORD:?Đặt DB_PASSWORD trong .env}
+      TZ: Asia/Ho_Chi_Minh
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    # Không mở cổng 3306 ra ngoài: chỉ api và backup trong mạng Docker kết nối được.
+
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Default: server=db;port=3306;database=hoteldesk;user=hoteldesk;password=${DB_PASSWORD}
+      Database__ServerVersion: 10.11.0-mariadb
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Đặt JWT_SIGNING_KEY (tối thiểu 32 ký tự) trong .env}
+      # Chỉ dùng khi database chưa có tài khoản nào: tạo tài khoản quản trị "admin" với mật khẩu này.
+      Seed__InitialAdminPassword: ${INITIAL_ADMIN_PASSWORD:-}
+      Hotel__TimeZone: Asia/Ho_Chi_Minh
+      # Cổng API không mở ra ngoài, chỉ Caddy gọi tới, nên tin header X-Forwarded-For do Caddy gửi.
+      ReverseProxy__TrustAllProxies: "true"
+    # Không có "ports": API chỉ nhận request qua Caddy.
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: web
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?Đặt SITE_ADDRESS (tên miền hoặc IP) trong .env}
+      TLS_MODE: ${TLS_MODE:-internal}
+      GUEST_SITE: ${GUEST_SITE:-off}
+    volumes:
+      - caddy-data:/data      # chứng chỉ HTTPS: mất volume này Caddy sẽ phải xin lại
+      - caddy-config:/config
+
+  backup:
+    image: mariadb:10.11
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    entrypoint: ["bash", "/backup.sh"]
+    environment:
+      MYSQL_PWD: ${DB_ROOT_PASSWORD}
+      DB_HOST: db
+      DB_NAME: hoteldesk
+      BACKUP_HOUR: ${BACKUP_HOUR:-2}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - ./backup.sh:/backup.sh:ro
+      - ./backups:/backups    # thư mục deploy/backups trên máy chủ: hãy chép định kỳ ra nơi khác
+
+volumes:
+  db-data:
+  caddy-data:
+  caddy-config:

@@ -1,0 +1,7 @@
+# GUEST_SITE=off: giai đoạn dùng nội bộ. Trang web đặt phòng của khách chưa mở:
+# chặn API của khách và chuyển mọi trang ngoài /admin về trang quản trị.
+@guestApi path /api/guest/* /api/public/*
+respond @guestApi 404
+
+@guestPage not path /admin /admin/* /api/* /assets/* /health /favicon.ico
+redir @guestPage /admin 302
