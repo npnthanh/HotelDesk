@@ -62,7 +62,14 @@ const router = createRouter({
   scrollBehavior(to, from, saved) {
     if (saved) return saved
     // Trang chủ tải dữ liệu xong mới đủ chiều cao, nên chờ một nhịp rồi mới cuộn tới #mục.
-    if (to.hash) return new Promise((resolve) => setTimeout(() => resolve({ el: to.hash, top: 24, behavior: 'smooth' }), 200))
+    // Header trang khách dính ở đầu màn hình, nên chừa thêm chiều cao của nó để không che tiêu đề mục.
+    // Từ trang khác sang thì chờ hiệu ứng chuyển trang (khoảng 0,6 giây) xong mới cuộn.
+    if (to.hash) {
+      return new Promise((resolve) => setTimeout(() => {
+        const header = document.querySelector('.vt-header')?.offsetHeight ?? 0
+        resolve({ el: to.hash, top: header + 24, behavior: 'smooth' })
+      }, to.path === from.path ? 50 : 900))
+    }
     if (to.path !== from.path) return { top: 0 }
   }
 })

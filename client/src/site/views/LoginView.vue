@@ -38,7 +38,7 @@ async function submit() {
   loading.value = true
   try {
     await guest.login(login.value, password.value)
-    notify(`Chào mừng ${guest.profile.fullName} trở lại.`)
+    notify(`Rất vui được đón ${guest.profile.fullName} trở lại.`, { title: 'Chào mừng trở lại' })
     router.push(redirect.value)
   } catch (e) {
     error.value = e.message
@@ -59,9 +59,9 @@ onMounted(() => {
       <p class="vt-display" style="font-style: italic; font-size: 32px; line-height: 1.2; color: #F6EFE4">Chào mừng bạn trở lại. Phòng của bạn đang chờ.</p>
     </template>
 
-    <div class="vt-stack" style="gap: 12px">
+    <div class="vt-stack auth-head">
       <span class="vt-eyebrow">Tài khoản khách</span>
-      <h1 class="vt-display" style="font-size: 46px; line-height: 1.05">Đăng nhập</h1>
+      <h1 class="vt-display auth-title">Đăng nhập</h1>
       <p class="vt-muted" style="margin: 0; font-size: 15px">Xem lịch sử đặt phòng và đặt phòng nhanh hơn.</p>
     </div>
 
@@ -75,7 +75,7 @@ onMounted(() => {
 
     <div v-if="error" class="vt-alert vt-alert--error" role="alert">{{ error }}</div>
 
-    <form class="vt-stack" style="gap: 26px" @submit.prevent="submit">
+    <form class="vt-stack auth-form" @submit.prevent="submit">
       <label class="vt-field">Email hoặc số điện thoại
         <input v-model.trim="login" autocomplete="username" required autofocus>
       </label>
@@ -87,12 +87,12 @@ onMounted(() => {
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
         </button>
       </div>
-      <button type="submit" class="vt-btn vt-btn--gold vt-btn--lg" style="margin-top: 8px" :disabled="loading">{{ loading ? 'Đang đăng nhập...' : 'Đăng nhập' }}</button>
+      <button type="submit" class="vt-btn vt-btn--gold vt-btn--lg auth-submit" :disabled="loading">{{ loading ? 'Đang đăng nhập...' : 'Đăng nhập' }}</button>
     </form>
 
     <div class="divider"><span>Lần đầu ghé thăm?</span></div>
     <RouterLink :to="{ path: '/register', query: route.query }" class="vt-btn vt-btn--ghost">Tạo tài khoản</RouterLink>
-    <p class="vt-faint" style="margin: 0; font-size: 13px">Đã từng lưu trú tại khách sạn nhưng chưa có tài khoản? Vui lòng liên hệ lễ tân để kích hoạt bằng số điện thoại cũ.</p>
+    <p class="vt-faint auth-note">Đã từng lưu trú tại khách sạn nhưng chưa có tài khoản? Vui lòng liên hệ lễ tân để kích hoạt bằng số điện thoại cũ.</p>
   </AuthSplit>
 </template>
 

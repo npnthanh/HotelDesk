@@ -5,6 +5,7 @@ import { daysFromToday, formatDate, formatVnd } from '../../format'
 import { useGuestStore } from '../../stores/guest'
 import { notify } from '../notice'
 import RoomPhoto from '../RoomPhoto.vue'
+import { vReveal } from '../motion'
 
 const guest = useGuestStore()
 const bookings = ref(null)
@@ -63,7 +64,7 @@ async function cancel(b) {
   busyId.value = b.id
   try {
     Object.assign(b, await api.post(`/guest/bookings/${b.id}/cancel`))
-    notify(`Đã hủy đơn ${b.code}.`)
+    notify(`Đơn ${b.code} đã được hủy, phòng được trả lại cho khách khác.`, { title: 'Đã hủy đặt phòng' })
     asking.value = null
   } catch (e) {
     error.value = e.message
@@ -86,10 +87,10 @@ onMounted(async () => {
     <div class="vt-container vt-stack" style="gap: 40px">
       <div class="vt-section-head">
         <div>
-          <span class="vt-eyebrow">Tài khoản của tôi</span>
-          <h1 class="vt-title" style="font-size: clamp(36px, 4vw, 54px)">Lịch sử đặt phòng</h1>
+          <span v-reveal="'up'" class="vt-eyebrow vt-eyebrow--line">Tài khoản của tôi</span>
+          <h1 v-reveal="{ delay: 100 }" class="vt-title" style="font-size: clamp(40px, 4.6vw, 64px)">Lịch sử <em>đặt phòng</em></h1>
         </div>
-        <dl class="profile">
+        <dl v-reveal="{ delay: 200 }" class="profile">
           <div><dt>Họ tên</dt><dd>{{ guest.profile?.fullName }}</dd></div>
           <div><dt>Điện thoại</dt><dd>{{ guest.profile?.phone }}</dd></div>
           <div v-if="guest.profile?.email"><dt>Email</dt><dd>{{ guest.profile.email }}</dd></div>
@@ -106,7 +107,7 @@ onMounted(async () => {
 
       <template v-if="bookings">
         <div v-if="list.length" class="vt-stack" style="gap: 24px">
-          <article v-for="b in list" :key="b.id" class="card" :class="{ 'is-current': b.status === 'CheckedIn' }">
+          <article v-for="(b, i) in list" :key="b.id" v-reveal="{ delay: i * 110 }" class="card" :class="{ 'is-current': b.status === 'CheckedIn' }">
             <div class="vt-zoom card__photo"><RoomPhoto :name="b.roomTypeName" position="60% 50%" /></div>
 
             <div class="card__body">
@@ -171,6 +172,7 @@ onMounted(async () => {
 
 .tabs { display: flex; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid var(--line); }
 .tabs button {
+  transition: color .4s ease, border-color .6s var(--ease-lux);
   background: transparent; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer;
   font: inherit; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted);
   padding: 14px 18px; min-height: 48px;
@@ -178,15 +180,16 @@ onMounted(async () => {
 .tabs button:hover { color: var(--ink); }
 .tabs button.is-active { color: var(--ink); border-bottom-color: var(--accent); }
 
-.card { display: flex; flex-wrap: wrap; border: 1px solid var(--line); transition: border-color .3s ease; }
-.card:hover { border-color: var(--line-strong); }
-.card.is-current { background: var(--bg-raised); border-color: var(--line-strong); }
+.card { position: relative; display: flex; flex-wrap: wrap; border: 1px solid var(--line); background: rgba(36, 16, 2, .35); transition: border-color .6s var(--ease-lux), box-shadow .6s var(--ease-lux); }
+.card:hover { border-color: rgba(201, 169, 110, .5); box-shadow: 0 40px 70px -40px rgba(0, 0, 0, .8); }
+.card.is-current { background: radial-gradient(ellipse 70% 100% at 100% 0%, rgba(201, 169, 110, .1), transparent 60%), var(--bg-raised); border-color: rgba(201, 169, 110, .5); }
+.card.is-current::before { content: ""; position: absolute; left: -1px; right: -1px; top: -1px; height: 2px; background: var(--gold-fill); z-index: 1; }
 .card__photo { flex: 0 1 300px; min-height: 220px; position: relative; }
 .card__photo :deep(img), .card__photo :deep(.vt-photo-placeholder) { position: absolute; inset: 0; border: 0; }
 .card__body { flex: 999 1 380px; min-width: 0; padding: 32px 36px; display: flex; flex-direction: column; gap: 14px; }
 .card__price { flex: 1 1 240px; padding: 32px 36px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 6px; border-left: 1px solid var(--line); }
 .ask { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); width: 100%; }
-.empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 18px; padding: 96px 24px; border: 1px solid var(--line); }
+.empty { background: radial-gradient(ellipse 60% 80% at 50% 0%, rgba(201, 169, 110, .08), transparent 70%); display: flex; flex-direction: column; align-items: center; text-align: center; gap: 18px; padding: 96px 24px; border: 1px solid var(--line); }
 @media (max-width: 900px) { .card__price { border-left: 0; border-top: 1px solid var(--line); } }
 @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
 </style>
