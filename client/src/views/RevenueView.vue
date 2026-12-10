@@ -114,5 +114,5 @@ onMounted(load)
 <style scoped>
 .check { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
 .check input { width: auto; }
-.bar { height: 10px; min-width: 2px; border-radius: 2px; background: var(--primary); opacity: .75; }
+.bar { height: 10px; min-width: 2px; border-radius: 999px; background: linear-gradient(90deg, var(--gold), #d4b47c); }
 </style>

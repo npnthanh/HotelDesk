@@ -4,6 +4,7 @@ import api from '../api'
 import { formatMoney, roomStatus } from '../format'
 import { useAuthStore } from '../stores/auth'
 import UiSelect from '../components/UiSelect.vue'
+import UiModal from '../components/UiModal.vue'
 
 const auth = useAuthStore()
 
@@ -37,19 +38,19 @@ const typeOptions = computed(() => roomTypes.value.map((t) => ({ value: t.id, la
 const editing = ref(false)
 const saving = ref(false)
 const message = ref('')
+const formError = ref('')
 const emptyForm = () => ({ id: null, number: '', floor: 1, roomTypeId: roomTypes.value[0]?.id ?? null, note: '' })
 const form = reactive({ id: null, number: '', floor: 1, roomTypeId: null, note: '' })
 
 function openForm(room) {
   Object.assign(form, room ? { id: room.id, number: room.number, floor: room.floor, roomTypeId: room.roomTypeId, note: room.note ?? '' } : emptyForm())
   editing.value = true
-  error.value = ''
+  formError.value = ''
   message.value = ''
-  window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
 async function saveRoom() {
-  error.value = ''
+  formError.value = ''
   message.value = ''
   saving.value = true
   try {
@@ -60,7 +61,7 @@ async function saveRoom() {
     editing.value = false
     await load()
   } catch (e) {
-    error.value = e.message
+    formError.value = e.message
   } finally {
     saving.value = false
   }
@@ -68,7 +69,7 @@ async function saveRoom() {
 
 async function deleteRoom() {
   if (!confirm(`Xóa phòng ${form.number}? Phòng đã có lịch sử đặt phòng thì không xóa được, hãy chuyển sang bảo trì.`)) return
-  error.value = ''
+  formError.value = ''
   message.value = ''
   try {
     await api.delete(`/rooms/${form.id}`)
@@ -76,7 +77,7 @@ async function deleteRoom() {
     editing.value = false
     await load()
   } catch (e) {
-    error.value = e.message
+    formError.value = e.message
   }
 }
 
@@ -103,24 +104,27 @@ onMounted(async () => {
   <div class="row" style="margin-bottom: 16px">
     <h1 style="margin: 0">Sơ đồ phòng</h1>
     <div class="spacer" />
-    <button v-if="auth.isAdmin && !editing" class="btn btn-primary" @click="openForm(null)">+ Thêm phòng</button>
+    <button v-if="auth.isAdmin" class="btn btn-primary" @click="openForm(null)">+ Thêm phòng</button>
   </div>
   <div v-if="error" class="alert alert-error">{{ error }}</div>
   <div v-if="message" class="alert alert-success">{{ message }}</div>
 
-  <form v-if="editing" class="card" @submit.prevent="saveRoom">
-    <h2>{{ form.id ? `Sửa phòng ${form.number}` : 'Thêm phòng' }}</h2>
-    <div class="row">
-      <label class="field">Số phòng<input v-model="form.number" required maxlength="10" placeholder="101" style="width: 110px" /></label>
-      <label class="field">Tầng<input v-model.number="form.floor" type="number" min="0" max="200" required style="width: 80px" /></label>
-      <label class="field">Hạng phòng<UiSelect v-model="form.roomTypeId" :options="typeOptions" placeholder="Chọn hạng phòng" style="min-width: 230px" /></label>
-      <label class="field" style="flex: 1">Ghi chú<input v-model="form.note" maxlength="500" /></label>
-      <button class="btn btn-primary" :disabled="saving || !form.roomTypeId">{{ form.id ? 'Lưu' : 'Thêm' }}</button>
+  <UiModal v-model="editing" :title="form.id ? `Sửa phòng ${form.number}` : 'Thêm phòng'">
+    <form id="room-form" class="form-grid" @submit.prevent="saveRoom">
+      <div v-if="formError" class="alert alert-error span-2" role="alert">{{ formError }}</div>
+      <label class="field">Số phòng<input v-model="form.number" required maxlength="10" placeholder="101" /></label>
+      <label class="field">Tầng<input v-model.number="form.floor" type="number" min="0" max="200" required /></label>
+      <label class="field span-2">Hạng phòng<UiSelect v-model="form.roomTypeId" :options="typeOptions" placeholder="Chọn hạng phòng" /></label>
+      <label class="field span-2">Ghi chú<textarea v-model="form.note" rows="2" maxlength="500"></textarea></label>
+      <p v-if="!roomTypes.length" class="form-hint span-2">Chưa có hạng phòng. Hãy tạo ở mục <RouterLink to="/admin/room-types">Hạng phòng &amp; giá</RouterLink> trước.</p>
+    </form>
+    <template #footer>
       <button v-if="form.id" type="button" class="btn btn-danger" @click="deleteRoom">Xóa phòng</button>
+      <span class="spacer" />
       <button type="button" class="btn" @click="editing = false">Hủy</button>
-    </div>
-    <p v-if="!roomTypes.length" class="muted" style="margin: 10px 0 0">Chưa có hạng phòng. Hãy tạo ở mục <RouterLink to="/admin/room-types">Hạng phòng &amp; giá</RouterLink> trước.</p>
-  </form>
+      <button type="submit" form="room-form" class="btn btn-primary" :disabled="saving || !form.roomTypeId">{{ saving ? 'Đang lưu...' : form.id ? 'Lưu thay đổi' : 'Thêm phòng' }}</button>
+    </template>
+  </UiModal>
 
   <div class="row" style="margin-bottom: 16px">
     <button class="btn btn-sm" :class="{ 'btn-primary': !filter }" @click="filter = ''">Tất cả ({{ rooms.length }})</button>
@@ -134,7 +138,7 @@ onMounted(async () => {
     <div class="room-grid">
       <div v-for="room in list" :key="room.id" class="room" :class="roomStatus[room.status].css">
         <div class="room-head">
-          <strong>{{ room.number }}</strong>
+          <strong class="room-no">{{ room.number }}</strong>
           <span class="badge" :class="roomStatus[room.status].css">{{ roomStatus[room.status].label }}</span>
         </div>
         <div class="muted">{{ room.roomTypeName }} · {{ room.capacity }} khách</div>
@@ -152,12 +156,24 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.room-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
-.room { border: 1px solid var(--border); border-left-width: 4px; border-radius: 6px; padding: 10px; display: flex; flex-direction: column; gap: 2px; }
-.room.available { border-left-color: var(--green); }
-.room.occupied { border-left-color: var(--primary); }
-.room.cleaning { border-left-color: var(--amber); }
-.room.maintenance { border-left-color: var(--danger); }
-.room-head { display: flex; justify-content: space-between; align-items: center; font-size: 16px; }
-.room-actions { margin-top: 6px; min-height: 28px; display: flex; flex-wrap: wrap; gap: 4px; }
+/* auto-fit: các ô phòng của một tầng giãn ra lấp hết hàng, không chừa cột trống bên phải. */
+.room-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.room {
+  position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 3px;
+  padding: 14px 14px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface);
+  transition: box-shadow .15s ease, border-color .15s ease;
+}
+.room::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; }
+.room:hover { border-color: var(--border-strong); box-shadow: var(--shadow); }
+.room.available::before { background: var(--green); }
+.room.occupied { background: #f7fafd; }
+.room.occupied::before { background: var(--blue); }
+.room.cleaning { background: #fffaf1; }
+.room.cleaning::before { background: #d9962e; }
+.room.maintenance { background: #fdf7f5; }
+.room.maintenance::before { background: var(--danger); }
+.room-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+.room-no { font-family: var(--serif); font-size: 26px; font-weight: 500; line-height: 1; color: var(--espresso); }
+.room-actions { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); min-height: 30px; display: flex; flex-wrap: wrap; gap: 6px; }
+@media (prefers-reduced-motion: reduce) { .room { transition: none; } }
 </style>

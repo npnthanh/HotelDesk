@@ -5,6 +5,7 @@ import api from '../api'
 import { addDays, bookingStatus, formatDate, formatMoney, isoDate, nightsBetween } from '../format'
 import UiDatePicker from '../components/UiDatePicker.vue'
 import UiSelect from '../components/UiSelect.vue'
+import UiModal from '../components/UiModal.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -104,16 +105,17 @@ onMounted(load)
 </script>
 
 <template>
-  <div class="row" style="margin-bottom: 16px">
-    <h1 style="margin: 0">Đặt phòng</h1>
+  <div class="row">
+    <h1>Đặt phòng</h1>
     <div class="spacer" />
-    <button class="btn btn-primary" @click="showForm = !showForm">{{ showForm ? 'Đóng' : '+ Đặt phòng mới' }}</button>
+    <button class="btn btn-primary" @click="showForm = true">+ Đặt phòng mới</button>
   </div>
   <div v-if="error" class="alert alert-error">{{ error }}</div>
 
-  <section v-if="showForm" class="card">
-    <h2>Đặt phòng mới</h2>
-    <div v-if="formError" class="alert alert-error">{{ formError }}</div>
+  <UiModal v-model="showForm" title="Đặt phòng mới" subtitle="Chọn khách, thời gian lưu trú rồi chọn phòng còn trống." size="lg">
+    <div v-if="formError" class="alert alert-error" role="alert">{{ formError }}</div>
+
+    <div class="step">
 
     <h3 class="muted">1. Khách hàng</h3>
     <div v-if="customer" class="row" style="margin-bottom: 12px">
@@ -138,6 +140,9 @@ onMounted(load)
       </form>
     </template>
 
+    </div>
+
+    <div class="step">
     <h3 class="muted">2. Thời gian lưu trú</h3>
     <form class="row" @submit.prevent="findRooms">
       <label class="field">Nhận phòng<UiDatePicker v-model="form.checkInDate" :min="isoDate()" :range-start="form.checkInDate" :range-end="form.checkOutDate" /></label>
@@ -147,22 +152,32 @@ onMounted(load)
       <button class="btn" :disabled="nights <= 0">Tìm phòng trống</button>
     </form>
 
-    <template v-if="rooms">
+    </div>
+
+    <div v-if="rooms" class="step">
       <h3 class="muted">3. Chọn phòng ({{ rooms.length }} phòng trống)</h3>
       <div class="room-pick">
         <button v-for="r in rooms" :key="r.id" type="button" class="btn" :class="{ 'btn-primary': r.id === roomId }" @click="roomId = r.id">
           {{ r.number }} · {{ r.roomTypeName }} · {{ formatMoney(r.pricePerNight) }}
         </button>
       </div>
-    </template>
+      <div v-if="!rooms.length" class="empty" style="padding: 16px">Không còn phòng trống phù hợp.</div>
+    </div>
 
-    <form v-if="selectedRoom && customer" class="row" style="margin-top: 16px" @submit.prevent="createBooking">
+    <form v-if="selectedRoom && customer" id="booking-form" class="step row" @submit.prevent="createBooking">
+      <h3 class="muted" style="width: 100%">4. Xác nhận</h3>
       <label class="field">Tiền cọc (VND)<input v-model.number="form.deposit" type="number" min="0" step="10000" /></label>
       <label class="field" style="flex: 1">Ghi chú<input v-model="form.note" maxlength="500" /></label>
-      <span style="padding-bottom: 10px">Tạm tính: <strong>{{ formatMoney(nights * selectedRoom.pricePerNight) }}</strong></span>
-      <button class="btn btn-primary" :disabled="saving">Xác nhận đặt phòng</button>
     </form>
-  </section>
+
+    <template #footer>
+      <span v-if="selectedRoom && customer" class="muted">Phòng {{ selectedRoom.number }} · {{ nights }} đêm · Tạm tính <strong style="color: var(--text)">{{ formatMoney(nights * selectedRoom.pricePerNight) }}</strong></span>
+      <span v-else class="muted">Chọn khách và phòng để đặt.</span>
+      <span class="spacer" />
+      <button type="button" class="btn" @click="showForm = false">Hủy</button>
+      <button type="submit" form="booking-form" class="btn btn-primary" :disabled="saving || !selectedRoom || !customer">{{ saving ? 'Đang đặt...' : 'Xác nhận đặt phòng' }}</button>
+    </template>
+  </UiModal>
 
   <section class="card">
     <form class="row" style="margin-bottom: 12px" @submit.prevent="search">
@@ -195,6 +210,7 @@ onMounted(load)
 </template>
 
 <style scoped>
-h3 { font-size: 13px; font-weight: 600; margin: 16px 0 8px; text-transform: uppercase; }
+h3 { font-size: 12px; font-weight: 600; letter-spacing: .06em; margin: 0 0 10px; text-transform: uppercase; }
+.step + .step { padding-top: 16px; border-top: 1px dashed var(--border); }
 .room-pick { display: flex; flex-wrap: wrap; gap: 8px; }
 </style>
