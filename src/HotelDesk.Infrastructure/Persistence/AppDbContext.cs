@@ -18,6 +18,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, TimeProvider c
     public DbSet<BookingServiceUsage> BookingServiceUsages => Set<BookingServiceUsage>();
     public DbSet<Invoice> Invoices => Set<Invoice>();
     public DbSet<ContactMessage> ContactMessages => Set<ContactMessage>();
+    public DbSet<CustomerIdentityImage> CustomerIdentityImages => Set<CustomerIdentityImage>();
+    public DbSet<RoomTypeImage> RoomTypeImages => Set<RoomTypeImage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
         => modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);

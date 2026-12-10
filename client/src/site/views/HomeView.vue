@@ -9,6 +9,8 @@ import { introReady, reducedMotion, vParallax, vReveal } from '../motion'
 import BookingBar from '../BookingBar.vue'
 import CountUp from '../CountUp.vue'
 import RoomPhoto from '../RoomPhoto.vue'
+import PhotoLightbox from '../PhotoLightbox.vue'
+import { roomPhotos } from '../roomPhotos'
 
 const router = useRouter()
 
@@ -62,19 +64,10 @@ const gallery = [
   { src: '/images/front-desk.webp', alt: 'Quầy lễ tân', span: 'wide' },
   { src: '/images/bar.jpg', alt: 'Quầy bar' }
 ]
-const lightbox = ref(null)
-const viewingIndex = ref(-1)
-const viewing = computed(() => gallery[viewingIndex.value] ?? null)
-function openPhoto(index) {
-  viewingIndex.value = index
-  lightbox.value?.showModal()
-}
-const closePhoto = () => lightbox.value?.close()
-const stepPhoto = (delta) => (viewingIndex.value = (viewingIndex.value + delta + gallery.length) % gallery.length)
-function lightboxKey(e) {
-  if (e.key === 'ArrowRight') stepPhoto(1)
-  else if (e.key === 'ArrowLeft') stepPhoto(-1)
-}
+// Trình xem ảnh dùng chung cho thư viện ảnh và bộ ảnh của từng hạng phòng.
+const viewer = ref(null)
+const openPhoto = (index) => viewer.value?.open(gallery, index)
+const openRoomPhotos = (t) => viewer.value?.open(roomPhotos(t.imageIds, t.name), 0)
 const pad2 = (n) => String(n).padStart(2, '0')
 
 // ---------- Trải nghiệm ----------
@@ -192,13 +185,19 @@ onMounted(async () => {
         </div>
         <div class="room-grid">
           <article v-for="(t, i) in roomTypes" :key="t.id" v-reveal="{ delay: i * 120 }" class="room">
+            <div class="room__mediawrap">
             <RouterLink :to="{ path: '/book', query: { roomTypeId: t.id, guests: Math.min(2, t.capacity) } }" class="vt-zoom room__media" data-cursor="Đặt phòng" :aria-label="`Đặt phòng ${t.name}`">
-              <RoomPhoto :name="t.name" position="60% 50%" />
+              <RoomPhoto :image-id="t.imageIds[0] ?? null" :name="t.name" position="60% 50%" />
               <span class="room__shade" aria-hidden="true"></span>
               <span class="room__index" aria-hidden="true">{{ pad2(i + 1) }}</span>
               <span class="room__frame" aria-hidden="true"></span>
               <span class="room__price" aria-hidden="true">Từ {{ formatVnd(t.pricePerNight) }}</span>
             </RouterLink>
+            <button v-if="t.imageIds.length > 1" type="button" class="room__photos" :aria-label="`Xem ${t.imageIds.length} ảnh phòng ${t.name}`" @click="openRoomPhotos(t)">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1" /><path d="M3 15l5-5 5 5 3-3 5 5" /></svg>
+              {{ t.imageIds.length }} ảnh
+            </button>
+            </div>
             <div class="room__head">
               <h3 class="vt-display room__name">{{ t.name }}</h3>
               <span class="vt-small-caps" style="color: var(--muted)">{{ t.capacity }} khách</span>
@@ -269,23 +268,6 @@ onMounted(async () => {
           </button>
         </div>
       </div>
-      <dialog ref="lightbox" class="lightbox" aria-label="Xem ảnh" @click.self="closePhoto" @keydown="lightboxKey">
-        <figure v-if="viewing" style="margin: 0">
-          <Transition name="lightbox-swap" mode="out-in">
-            <img :key="viewing.src" :src="viewing.src" :alt="viewing.alt">
-          </Transition>
-          <figcaption><em>{{ viewing.alt }}</em><span>{{ pad2(viewingIndex + 1) }} / {{ pad2(gallery.length) }}</span></figcaption>
-        </figure>
-        <button type="button" class="lightbox__nav lightbox__nav--prev" aria-label="Ảnh trước" @click="stepPhoto(-1)">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M15 5l-7 7 7 7" /></svg>
-        </button>
-        <button type="button" class="lightbox__nav lightbox__nav--next" aria-label="Ảnh sau" @click="stepPhoto(1)">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M9 5l7 7-7 7" /></svg>
-        </button>
-        <button type="button" class="vt-icon-btn lightbox__close" aria-label="Đóng ảnh" @click="closePhoto">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M5 5l14 14M19 5L5 19" /></svg>
-        </button>
-      </dialog>
     </section>
 
     <!-- ============ ĐÁNH GIÁ (chỉ hiện khi có đánh giá thật trong hotel.js) ============ -->
@@ -332,9 +314,18 @@ onMounted(async () => {
       </div>
     </section>
   </div>
+  <PhotoLightbox ref="viewer" />
 </template>
 
 <style scoped>
+.room__mediawrap { position: relative; }
+.room__photos {
+  position: absolute; top: 14px; right: 14px; z-index: 2; display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 11px; border: 1px solid rgba(230, 204, 148, .5); border-radius: 999px;
+  background: rgba(20, 8, 2, .62); color: #F1E4CB; font: inherit; font-size: 12px; letter-spacing: .04em; cursor: pointer;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); transition: background-color .3s ease;
+}
+.room__photos:hover { background: rgba(20, 8, 2, .85); }
 /* ---------- Hero ---------- */
 .hero { position: relative; min-height: max(760px, 100vh); display: flex; flex-direction: column; overflow: hidden; background: #1E0B02; }
 .hero__media { position: absolute; inset: 0; will-change: translate; }
@@ -449,26 +440,6 @@ onMounted(async () => {
 .gallery__item:hover .gallery__caption, .gallery__item:focus-visible .gallery__caption { opacity: 1; }
 .gallery__item:hover .gallery__caption em { translate: 0 0; }
 
-.lightbox { padding: 0; border: 0; background: transparent; max-width: min(1180px, 88vw); max-height: 92vh; overflow: visible; color: #DCC69C; }
-.lightbox[open] { animation: lightbox-in .7s var(--ease-lux); }
-.lightbox::backdrop { background: rgba(16, 6, 1, .92); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); animation: lightbox-fade .5s ease; }
-@keyframes lightbox-in { from { opacity: 0; scale: .96; } }
-@keyframes lightbox-fade { from { opacity: 0; } }
-.lightbox img { max-width: 100%; max-height: 80vh; object-fit: contain; box-shadow: 0 50px 100px rgba(0, 0, 0, .6); }
-.lightbox figcaption { display: flex; justify-content: space-between; gap: 24px; padding-top: 18px; font-size: 11px; letter-spacing: .24em; }
-.lightbox figcaption em { font-family: var(--serif); font-size: 20px; letter-spacing: 0; font-weight: 300; color: #F1E4CB; }
-.lightbox__close { position: absolute; top: -56px; right: -10px; color: #DCC69C; }
-.lightbox__nav {
-  position: absolute; top: 40%; width: 56px; height: 56px; display: flex; align-items: center; justify-content: center;
-  border: 1px solid rgba(201, 169, 110, .45); border-radius: 50%; background: rgba(30, 11, 2, .4); color: #E6CC94; cursor: pointer;
-  transition: background-color .4s ease, border-color .4s ease;
-}
-.lightbox__nav:hover { background: rgba(201, 169, 110, .18); border-color: #E6CC94; }
-.lightbox__nav--prev { left: -84px; }
-.lightbox__nav--next { right: -84px; }
-.lightbox-swap-enter-active, .lightbox-swap-leave-active { transition: opacity .35s ease, scale .5s var(--ease-lux); }
-.lightbox-swap-enter-from { opacity: 0; scale: .98; }
-.lightbox-swap-leave-to { opacity: 0; }
 
 /* ---------- Đánh giá ---------- */
 .quote-mark { font-family: var(--serif); font-size: 140px; line-height: .6; height: 60px; color: var(--accent); opacity: .7; }
@@ -495,9 +466,6 @@ onMounted(async () => {
 .contact-form::before { content: ""; position: absolute; left: -1px; right: -1px; top: -1px; height: 2px; background: var(--gold-fill); }
 
 @media (max-width: 1100px) {
-  .lightbox__nav { top: auto; bottom: -76px; }
-  .lightbox__nav--prev { left: calc(50% - 68px); }
-  .lightbox__nav--next { right: calc(50% - 68px); }
 }
 @media (max-width: 900px) {
   .hero { min-height: 0; }

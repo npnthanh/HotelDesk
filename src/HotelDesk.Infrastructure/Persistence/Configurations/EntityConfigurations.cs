@@ -120,3 +120,26 @@ public class ContactMessageConfiguration : IEntityTypeConfiguration<ContactMessa
         b.HasIndex(x => x.IsRead);
     }
 }
+
+public class CustomerIdentityImageConfiguration : IEntityTypeConfiguration<CustomerIdentityImage>
+{
+    public void Configure(EntityTypeBuilder<CustomerIdentityImage> b)
+    {
+        b.Property(x => x.ContentType).HasMaxLength(30).IsRequired();
+        b.Property(x => x.Data).IsRequired();
+        // Mỗi khách tối đa một ảnh cho mỗi mặt: tải lại là thay ảnh cũ.
+        b.HasIndex(x => new { x.CustomerId, x.Side }).IsUnique();
+        b.HasOne(x => x.Customer).WithMany(c => c.IdentityImages).HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public class RoomTypeImageConfiguration : IEntityTypeConfiguration<RoomTypeImage>
+{
+    public void Configure(EntityTypeBuilder<RoomTypeImage> b)
+    {
+        b.Property(x => x.ContentType).HasMaxLength(30).IsRequired();
+        b.Property(x => x.Data).IsRequired();
+        b.HasIndex(x => new { x.RoomTypeId, x.SortOrder });
+        b.HasOne(x => x.RoomType).WithMany(t => t.Images).HasForeignKey(x => x.RoomTypeId).OnDelete(DeleteBehavior.Cascade);
+    }
+}

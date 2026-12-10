@@ -1,10 +1,12 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import api from '../../api'
 import { daysFromToday, formatDate, formatVnd } from '../../format'
 import { useGuestStore } from '../../stores/guest'
 import { notify } from '../notice'
 import RoomPhoto from '../RoomPhoto.vue'
+import IdCardSlot from '../../components/IdCardSlot.vue'
+import { ID_SIDES, useIdentityImages } from '../../components/useIdentityImages'
 import { vReveal } from '../motion'
 
 const guest = useGuestStore()
@@ -80,6 +82,11 @@ onMounted(async () => {
     error.value = e.message
   }
 })
+
+// Ảnh CCCD khách tự bổ sung hoặc xóa (không bắt buộc).
+const ids = useIdentityImages()
+ids.load('/guest/identity-images')
+onBeforeUnmount(ids.clear)
 </script>
 
 <template>
@@ -97,6 +104,19 @@ onMounted(async () => {
         </dl>
       </div>
 
+      <details class="id-panel">
+        <summary>
+          <span>Giấy tờ tùy thân</span>
+          <span class="id-summary">{{ ID_SIDES.filter((x) => ids.state.preview[x.key]).length }}/2 ảnh CCCD · không bắt buộc</span>
+        </summary>
+        <p class="id-note">Tải sẵn ảnh hai mặt CCCD/hộ chiếu để nhận phòng nhanh hơn. Chỉ lễ tân khách sạn xem được, và ảnh tự xóa sau 30 ngày kể từ lần trả phòng cuối.</p>
+        <div v-if="ids.state.error" class="vt-alert vt-alert--error" role="alert">{{ ids.state.error }}</div>
+        <div class="id-grid">
+          <IdCardSlot v-for="s in ID_SIDES" :key="s.key" :label="s.label" :src="ids.state.preview[s.key]" :busy="ids.state.busy[s.key]"
+                      @pick="(file) => ids.pick(s.key, file)" @remove="ids.remove(s.key)" />
+        </div>
+      </details>
+
       <div class="tabs" role="tablist" aria-label="Lọc đơn đặt phòng">
         <button v-for="t in tabs" :key="t.id" type="button" role="tab" :aria-selected="tab === t.id" :class="{ 'is-active': tab === t.id }" @click="selectTab(t.id)">
           {{ t.label }} <span style="opacity: .7">({{ t.count }})</span>
@@ -108,7 +128,7 @@ onMounted(async () => {
       <template v-if="bookings">
         <div v-if="list.length" class="vt-stack" style="gap: 24px">
           <article v-for="(b, i) in list" :key="b.id" v-reveal="{ delay: i * 110 }" class="card" :class="{ 'is-current': b.status === 'CheckedIn' }">
-            <div class="vt-zoom card__photo"><RoomPhoto :name="b.roomTypeName" position="60% 50%" /></div>
+            <div class="vt-zoom card__photo"><RoomPhoto :image-id="b.coverImageId" :name="b.roomTypeName" position="60% 50%" /></div>
 
             <div class="card__body">
               <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px">
@@ -170,6 +190,14 @@ onMounted(async () => {
 .profile dt { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--faint); }
 .profile dd { margin: 0; color: var(--ink); }
 
+.id-panel { border: 1px solid var(--line); padding: 0 22px; }
+.id-panel summary { list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; padding: 18px 0; color: var(--ink); font-size: 15px; }
+.id-panel summary::-webkit-details-marker { display: none; }
+.id-summary { font-size: 13px; color: var(--muted); }
+.id-panel[open] { padding-bottom: 22px; }
+.id-note { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
+.id-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 340px)); gap: 18px; }
+@media (max-width: 640px) { .id-grid { grid-template-columns: 1fr; } }
 .tabs { display: flex; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid var(--line); }
 .tabs button {
   transition: color .4s ease, border-color .6s var(--ease-lux);

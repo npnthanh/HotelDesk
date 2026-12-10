@@ -18,4 +18,7 @@ public class Customer : BaseEntity
     public bool HasAccount => PasswordHash is not null;
 
     public ICollection<Booking> Bookings { get; set; } = new List<Booking>();
+
+    /// <summary>Ảnh CCCD/hộ chiếu (mặt trước, mặt sau). Tự xóa sau một thời gian kể từ lần trả phòng cuối.</summary>
+    public ICollection<CustomerIdentityImage> IdentityImages { get; set; } = new List<CustomerIdentityImage>();
 }

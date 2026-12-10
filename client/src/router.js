@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from './stores/auth'
 import { useGuestStore } from './stores/guest'
 import { hotel } from './site/hotel'
+import { smoothScrollTo, smoothScrollToHash } from './site/smoothScroll'
 
 const area = (path) => (path.startsWith('/admin') ? 'admin' : 'site')
 
@@ -64,11 +65,16 @@ const router = createRouter({
     // Trang chủ tải dữ liệu xong mới đủ chiều cao, nên chờ một nhịp rồi mới cuộn tới #mục.
     // Header trang khách dính ở đầu màn hình, nên chừa thêm chiều cao của nó để không che tiêu đề mục.
     // Từ trang khác sang thì chờ hiệu ứng chuyển trang (khoảng 0,6 giây) xong mới cuộn.
-    if (to.hash) {
-      return new Promise((resolve) => setTimeout(() => {
-        const header = document.querySelector('.vt-header')?.offsetHeight ?? 0
-        resolve({ el: to.hash, top: header + 24, behavior: 'smooth' })
-      }, to.path === from.path ? 50 : 900))
+    // Trang khách tự cuộn mượt (site/smoothScroll.js); trả về false để router không cuộn thêm lần nữa.
+    if (to.hash && area(to.path) === 'site') {
+      setTimeout(() => smoothScrollToHash(to.hash), to.path === from.path ? 0 : 900)
+      return false
+    }
+    if (to.hash) return { el: to.hash }
+    // Cùng trang, bỏ #mục (ví dụ bấm logo khi đang ở /#rooms): trượt về đầu trang.
+    if (to.path === from.path && area(to.path) === 'site') {
+      smoothScrollTo(0)
+      return false
     }
     if (to.path !== from.path) return { top: 0 }
   }

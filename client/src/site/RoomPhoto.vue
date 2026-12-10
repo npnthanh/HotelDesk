@@ -1,13 +1,16 @@
 <script setup>
-import { computed } from 'vue'
-import { roomImage } from './hotel'
+import { roomImageUrl } from './roomPhotos'
 
-const props = defineProps({ name: { type: String, required: true }, position: { type: String, default: '50% 50%' } })
-const src = computed(() => roomImage(props.name))
+// Ảnh bìa của một hạng phòng; chưa có ảnh thì hiện khung "Ảnh phòng đang cập nhật".
+defineProps({
+  imageId: { type: Number, default: null },
+  name: { type: String, required: true },
+  position: { type: String, default: '50% 50%' }
+})
 </script>
 
 <template>
-  <img v-if="src" :src="src" :alt="`Phòng ${name}`" :style="{ objectPosition: position }" loading="lazy">
+  <img v-if="imageId" :src="roomImageUrl(imageId)" :alt="`Phòng ${name}`" :style="{ objectPosition: position }" loading="lazy">
   <div v-else class="vt-photo-placeholder">
     <strong>{{ name }}</strong>
     <span>Ảnh phòng đang cập nhật</span>

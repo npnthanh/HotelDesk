@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useGuestStore } from '../stores/guest'
 import { hotel } from './hotel'
+import { smoothScrollTo, smoothScrollToHash } from './smoothScroll'
 import { notify } from './notice'
 import IntroCurtain from './IntroCurtain.vue'
 import LuxCursor from './LuxCursor.vue'
@@ -51,7 +52,16 @@ function logout() {
   router.push('/')
 }
 
-const toTop = () => window.scrollTo({ top: 0, behavior: 'smooth' })
+const toTop = () => smoothScrollTo(0)
+
+// Bấm link trỏ đúng vào chỗ đang xem (ví dụ bấm lại "Phòng nghỉ", hoặc logo khi đang ở trang chủ):
+// router không chuyển trang nên không cuộn; tự trượt tới mục đó / về đầu trang.
+function onNavClick(to) {
+  if (router.resolve(to).fullPath !== route.fullPath) return
+  const hash = typeof to === 'string' ? '' : to.hash
+  if (hash) smoothScrollToHash(hash)
+  else smoothScrollTo(0)
+}
 </script>
 
 <template>
@@ -60,7 +70,7 @@ const toTop = () => window.scrollTo({ top: 0, behavior: 'smooth' })
     <LuxCursor />
     <header v-if="headerMode !== 'none'" ref="header" class="vt-header" :class="{ 'vt-header--overlay': headerMode === 'overlay', 'is-open': menuOpen, 'is-scrolled': scrolled }">
       <div class="vt-header__inner">
-        <RouterLink to="/" class="vt-logo" aria-label="Trang chủ Khách sạn Việt Thành">
+        <RouterLink to="/" class="vt-logo" aria-label="Trang chủ Khách sạn Việt Thành" @click="onNavClick('/')">
           <small>Khách sạn</small>
           <span>{{ hotel.shortName }}</span>
         </RouterLink>
@@ -68,10 +78,10 @@ const toTop = () => window.scrollTo({ top: 0, behavior: 'smooth' })
           <span class="vt-burger" aria-hidden="true"><i></i><i></i><i></i></span>
         </button>
         <nav class="vt-nav" aria-label="Điều hướng chính">
-          <RouterLink :to="{ path: '/', hash: '#rooms' }">Phòng nghỉ</RouterLink>
-          <RouterLink :to="{ path: '/', hash: '#experience' }">Trải nghiệm</RouterLink>
-          <RouterLink :to="{ path: '/', hash: '#gallery' }">Thư viện</RouterLink>
-          <RouterLink :to="{ path: '/', hash: '#contact' }">Liên hệ</RouterLink>
+          <RouterLink :to="{ path: '/', hash: '#rooms' }" @click="onNavClick({ path: '/', hash: '#rooms' })">Phòng nghỉ</RouterLink>
+          <RouterLink :to="{ path: '/', hash: '#experience' }" @click="onNavClick({ path: '/', hash: '#experience' })">Trải nghiệm</RouterLink>
+          <RouterLink :to="{ path: '/', hash: '#gallery' }" @click="onNavClick({ path: '/', hash: '#gallery' })">Thư viện</RouterLink>
+          <RouterLink :to="{ path: '/', hash: '#contact' }" @click="onNavClick({ path: '/', hash: '#contact' })">Liên hệ</RouterLink>
           <RouterLink v-if="guest.isLoggedIn" to="/my-bookings" :class="{ 'is-active': route.path === '/my-bookings' }">Lịch sử đặt phòng</RouterLink>
         </nav>
         <div class="vt-account">
@@ -113,7 +123,7 @@ const toTop = () => window.scrollTo({ top: 0, behavior: 'smooth' })
           <p v-reveal="{ delay: 240 }" class="vt-invite__lead">Không cần đặt cọc. Chọn ngày, chọn hạng phòng, phần còn lại để chúng tôi chăm chút.</p>
           <div v-reveal="{ delay: 320 }" class="vt-invite__actions">
             <RouterLink to="/book" class="vt-btn vt-btn--gold vt-btn--lg">Đặt phòng ngay</RouterLink>
-            <RouterLink :to="{ path: '/', hash: '#contact' }" class="vt-link vt-link--caps vt-link--accent">Gửi lời nhắn cho lễ tân <span class="vt-arrow">→</span></RouterLink>
+            <RouterLink :to="{ path: '/', hash: '#contact' }" class="vt-link vt-link--caps vt-link--accent" @click="onNavClick({ path: '/', hash: '#contact' })">Gửi lời nhắn cho lễ tân <span class="vt-arrow">→</span></RouterLink>
           </div>
         </div>
       </section>
@@ -122,7 +132,7 @@ const toTop = () => window.scrollTo({ top: 0, behavior: 'smooth' })
         <div class="vt-container">
           <div class="vt-footer__cols">
             <div class="vt-footer__brand">
-              <RouterLink to="/" class="vt-crest" aria-label="Trang chủ Khách sạn Việt Thành">
+              <RouterLink to="/" class="vt-crest" aria-label="Trang chủ Khách sạn Việt Thành" @click="onNavClick('/')">
                 <svg width="76" height="76" viewBox="0 0 76 76" fill="none" aria-hidden="true">
                   <path d="M38 2 74 38 38 74 2 38Z" stroke="currentColor" stroke-width=".8" />
                   <path d="M38 9 67 38 38 67 9 38Z" stroke="currentColor" stroke-width=".5" opacity=".6" />
@@ -135,10 +145,10 @@ const toTop = () => window.scrollTo({ top: 0, behavior: 'smooth' })
             </div>
             <nav class="vt-footer__col" aria-label="Khám phá">
               <span class="vt-footer__heading">Khám phá</span>
-              <RouterLink :to="{ path: '/', hash: '#rooms' }">Phòng nghỉ</RouterLink>
-              <RouterLink :to="{ path: '/', hash: '#experience' }">Trải nghiệm</RouterLink>
-              <RouterLink :to="{ path: '/', hash: '#gallery' }">Thư viện ảnh</RouterLink>
-              <RouterLink :to="{ path: '/', hash: '#contact' }">Liên hệ</RouterLink>
+              <RouterLink :to="{ path: '/', hash: '#rooms' }" @click="onNavClick({ path: '/', hash: '#rooms' })">Phòng nghỉ</RouterLink>
+              <RouterLink :to="{ path: '/', hash: '#experience' }" @click="onNavClick({ path: '/', hash: '#experience' })">Trải nghiệm</RouterLink>
+              <RouterLink :to="{ path: '/', hash: '#gallery' }" @click="onNavClick({ path: '/', hash: '#gallery' })">Thư viện ảnh</RouterLink>
+              <RouterLink :to="{ path: '/', hash: '#contact' }" @click="onNavClick({ path: '/', hash: '#contact' })">Liên hệ</RouterLink>
             </nav>
             <nav class="vt-footer__col" aria-label="Đặt phòng">
               <span class="vt-footer__heading">Đặt phòng</span>
@@ -150,7 +160,7 @@ const toTop = () => window.scrollTo({ top: 0, behavior: 'smooth' })
               <span class="vt-footer__heading">Liên hệ</span>
               <a v-if="hotel.phone" :href="`tel:${hotel.phone.replace(/\s/g, '')}`">{{ hotel.phone }}</a>
               <a v-if="hotel.email" :href="`mailto:${hotel.email}`">{{ hotel.email }}</a>
-              <RouterLink :to="{ path: '/', hash: '#contact' }">Gửi lời nhắn</RouterLink>
+              <RouterLink :to="{ path: '/', hash: '#contact' }" @click="onNavClick({ path: '/', hash: '#contact' })">Gửi lời nhắn</RouterLink>
               <a v-for="s in hotel.social" :key="s.url" :href="s.url" target="_blank" rel="noopener">{{ s.label }}</a>
             </div>
           </div>

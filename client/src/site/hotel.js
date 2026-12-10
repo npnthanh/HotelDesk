@@ -15,11 +15,3 @@ export const hotel = {
     // { quote: '...', author: 'Tên khách', detail: 'Phòng Deluxe · 11/2026' }
   ]
 }
-
-// Ảnh theo tên hạng phòng (trùng tên trong bảng RoomTypes). Hạng chưa có ảnh hiện khung "Ảnh đang cập nhật".
-export const roomImages = {
-  Standard: '/images/room-standard.webp',
-  Deluxe: '/images/room-deluxe.jpg'
-}
-
-export const roomImage = (name) => roomImages[name] ?? null

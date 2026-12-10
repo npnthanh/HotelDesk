@@ -6,7 +6,8 @@ using HotelDesk.Domain.Entities;
 
 namespace HotelDesk.Application.Features.RoomTypes;
 
-public record RoomTypeDto(int Id, string Name, decimal PricePerNight, int Capacity, string? Description, int RoomCount);
+/// <summary>ImageIds: ảnh theo thứ tự hiển thị, phần tử đầu là ảnh bìa.</summary>
+public record RoomTypeDto(int Id, string Name, decimal PricePerNight, int Capacity, string? Description, int RoomCount, IReadOnlyList<int> ImageIds);
 
 public record SaveRoomTypeRequest(
     [Required, StringLength(100)] string Name,
@@ -28,13 +29,15 @@ public class RoomTypeService(IApplicationDbContext db) : IRoomTypeService
     public async Task<IReadOnlyList<RoomTypeDto>> GetAllAsync(CancellationToken ct) =>
         await db.RoomTypes
             .OrderBy(t => t.PricePerNight)
-            .Select(t => new RoomTypeDto(t.Id, t.Name, t.PricePerNight, t.Capacity, t.Description, t.Rooms.Count))
+            .Select(t => new RoomTypeDto(t.Id, t.Name, t.PricePerNight, t.Capacity, t.Description, t.Rooms.Count,
+                t.Images.OrderBy(i => i.SortOrder).ThenBy(i => i.Id).Select(i => i.Id).ToList()))
             .ToListAsync(ct);
 
     public async Task<RoomTypeDto> GetByIdAsync(int id, CancellationToken ct) =>
         await db.RoomTypes
             .Where(t => t.Id == id)
-            .Select(t => new RoomTypeDto(t.Id, t.Name, t.PricePerNight, t.Capacity, t.Description, t.Rooms.Count))
+            .Select(t => new RoomTypeDto(t.Id, t.Name, t.PricePerNight, t.Capacity, t.Description, t.Rooms.Count,
+                t.Images.OrderBy(i => i.SortOrder).ThenBy(i => i.Id).Select(i => i.Id).ToList()))
             .FirstOrDefaultAsync(ct)
         ?? throw new NotFoundException("loại phòng", id);
 

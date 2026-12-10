@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using HotelDesk.Api.Infrastructure;
 using HotelDesk.Application.Features.RoomTypes;
 
 namespace HotelDesk.Api.Controllers;
@@ -7,7 +8,7 @@ namespace HotelDesk.Api.Controllers;
 [ApiController]
 [Route("api/room-types")]
 [Authorize(Roles = Roles.Staff)]
-public class RoomTypesController(IRoomTypeService service) : ControllerBase
+public class RoomTypesController(IRoomTypeService service, IRoomTypeImageService images) : ControllerBase
 {
     [HttpGet]
     public Task<IReadOnlyList<RoomTypeDto>> GetAll(CancellationToken ct) => service.GetAllAsync(ct);
@@ -31,4 +32,18 @@ public class RoomTypesController(IRoomTypeService service) : ControllerBase
         await service.DeleteAsync(id, ct);
         return NoContent();
     }
+
+    // ---------- Ảnh giới thiệu hạng phòng (khách xem qua /api/public/room-type-images/{id}) ----------
+
+    [HttpPost("{id:int}/images"), Authorize(Roles = Roles.Admin), RequestSizeLimit(ImageUpload.RequestLimit)]
+    public async Task<IReadOnlyList<int>> AddImage(int id, IFormFile? file, CancellationToken ct) =>
+        await images.AddAsync(id, await ImageUpload.ReadAsync(file, ct), ct);
+
+    [HttpDelete("{id:int}/images/{imageId:int}"), Authorize(Roles = Roles.Admin)]
+    public Task<IReadOnlyList<int>> DeleteImage(int id, int imageId, CancellationToken ct) => images.DeleteAsync(id, imageId, ct);
+
+    /// <summary>Đặt lại thứ tự ảnh; ảnh đầu danh sách là ảnh bìa.</summary>
+    [HttpPut("{id:int}/images/order"), Authorize(Roles = Roles.Admin)]
+    public Task<IReadOnlyList<int>> ReorderImages(int id, ReorderRoomTypeImagesRequest request, CancellationToken ct) =>
+        images.ReorderAsync(id, request.ImageIds, ct);
 }

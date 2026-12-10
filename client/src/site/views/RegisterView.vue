@@ -4,6 +4,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { useGuestStore } from '../../stores/guest'
 import { notify } from '../notice'
 import AuthSplit from '../AuthSplit.vue'
+import IdCardSlot from '../../components/IdCardSlot.vue'
+import { ID_SIDES, useIdentityImages } from '../../components/useIdentityImages'
 
 const guest = useGuestStore()
 const route = useRoute()
@@ -14,6 +16,7 @@ const confirmPassword = ref('')
 const showPassword = ref(false)
 const error = ref('')
 const loading = ref(false)
+const ids = useIdentityImages()
 
 const redirect = computed(() => {
   const r = route.query.redirect
@@ -38,7 +41,11 @@ async function submit() {
   loading.value = true
   try {
     await guest.register({ ...form, phone: form.phone.replace(/\s/g, '') })
-    notify(`Chào mừng ${guest.profile.fullName} đến với khách sạn.`, { title: 'Tạo tài khoản thành công' })
+    // Ảnh CCCD (nếu khách chọn) chỉ tải lên sau khi đã có tài khoản.
+    const imagesSaved = await ids.flush('/guest/identity-images')
+    ids.clear()
+    if (imagesSaved) notify(`Chào mừng ${guest.profile.fullName} đến với khách sạn.`, { title: 'Tạo tài khoản thành công' })
+    else notify('Tài khoản đã được tạo nhưng chưa lưu được ảnh CCCD. Bạn có thể bổ sung trong mục Lịch sử đặt phòng.', { title: 'Tạo tài khoản thành công', type: 'info' })
     router.push(redirect.value)
   } catch (e) {
     error.value = e.message
@@ -103,6 +110,16 @@ async function submit() {
       </div>
       <span v-if="mismatch" style="margin-top: -8px; font-size: 13px; color: var(--danger)">Mật khẩu nhập lại chưa khớp.</span>
 
+      <fieldset class="id-block">
+        <legend>Ảnh CCCD/hộ chiếu <span>(không bắt buộc)</span></legend>
+        <p class="id-note">Chỉ lễ tân xem được, tự xóa 30 ngày sau lần trả phòng cuối.</p>
+        <div v-if="ids.state.error" class="vt-alert vt-alert--error" role="alert">{{ ids.state.error }}</div>
+        <div class="id-grid">
+          <IdCardSlot v-for="s in ID_SIDES" :key="s.key" compact :label="s.label" :src="ids.state.preview[s.key]" :disabled="loading"
+                      @pick="(file) => ids.pick(s.key, file)" @remove="ids.remove(s.key)" />
+        </div>
+      </fieldset>
+
       <button type="submit" class="vt-btn vt-btn--gold vt-btn--lg auth-submit" :disabled="loading">{{ loading ? 'Đang tạo tài khoản...' : 'Tạo tài khoản' }}</button>
     </form>
 
@@ -112,6 +129,12 @@ async function submit() {
 </template>
 
 <style scoped>
+.id-block { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px; }
+.id-block legend { padding: 0; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.id-block legend span { text-transform: none; letter-spacing: 0; color: var(--faint); }
+.id-note { margin: 0; font-size: 12px; color: var(--faint); }
+.id-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 520px) { .id-grid { grid-template-columns: 1fr; } }
 .perks { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; font-size: 15px; color: #E6D7BD; }
 .perks li { display: flex; gap: 12px; align-items: center; }
 .perks li::before { content: ""; width: 18px; height: 1px; background: var(--accent); flex: none; }
