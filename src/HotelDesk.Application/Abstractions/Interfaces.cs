@@ -19,6 +19,8 @@ public interface IApplicationDbContext
     DbSet<BookingServiceUsage> BookingServiceUsages { get; }
     DbSet<Invoice> Invoices { get; }
     DbSet<ContactMessage> ContactMessages { get; }
+    DbSet<CustomerIdentityImage> CustomerIdentityImages { get; }
+    DbSet<RoomTypeImage> RoomTypeImages { get; }
 
     Task<int> SaveChangesAsync(CancellationToken ct = default);
 

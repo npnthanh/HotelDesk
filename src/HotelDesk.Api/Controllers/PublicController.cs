@@ -17,10 +17,16 @@ public class PublicController(
     IRoomTypeService roomTypes,
     IServiceItemService serviceItems,
     IBookingService bookings,
-    IContactMessageService contactMessages) : ControllerBase
+    IContactMessageService contactMessages,
+    IRoomTypeImageService roomTypeImages) : ControllerBase
 {
     [HttpGet("room-types")]
     public Task<IReadOnlyList<RoomTypeDto>> GetRoomTypes(CancellationToken ct) => roomTypes.GetAllAsync(ct);
+
+    /// <summary>Ảnh hạng phòng cho trang khách (Id lấy từ ImageIds của room-types / availability).</summary>
+    [HttpGet("room-type-images/{imageId:int}")]
+    public async Task<IActionResult> GetRoomTypeImage(int imageId, CancellationToken ct) =>
+        this.ToPublicResult(await roomTypeImages.GetAsync(imageId, ct));
 
     [HttpGet("services")]
     public Task<IReadOnlyList<ServiceItemDto>> GetServices(CancellationToken ct) => serviceItems.GetAllAsync(includeInactive: false, ct);

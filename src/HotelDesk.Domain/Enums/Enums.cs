@@ -29,6 +29,12 @@ public enum PaymentMethod
     Card = 3
 }
 
+public enum IdentityImageSide
+{
+    Front = 1,
+    Back = 2
+}
+
 public enum BookingSource
 {
     /// <summary>Lễ tân tạo tại quầy hoặc qua điện thoại.</summary>

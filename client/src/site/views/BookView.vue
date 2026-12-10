@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api from '../../api'
 import { formatDate, formatVnd, isoDate } from '../../format'
@@ -7,6 +7,8 @@ import { useGuestStore } from '../../stores/guest'
 import { notify } from '../notice'
 import BookingBar from '../BookingBar.vue'
 import RoomPhoto from '../RoomPhoto.vue'
+import PhotoLightbox from '../PhotoLightbox.vue'
+import { roomPhotos } from '../roomPhotos'
 import { vReveal } from '../motion'
 
 const route = useRoute()
@@ -45,9 +47,19 @@ async function search(query) {
   }
 }
 
-function choose(type) {
+// Khung "Xác nhận" bên dưới danh sách phòng: chọn phòng xong thì cuộn tới để khách không phải tự tìm.
+const confirmEl = ref(null)
+
+async function choose(type) {
   selectedId.value = type.roomTypeId
   router.replace({ query: { ...route.query, roomTypeId: type.roomTypeId } })
+  await nextTick()
+  const panel = confirmEl.value
+  if (!panel) return
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  panel.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' })
+  // Đưa con trỏ tới việc tiếp theo: ô yêu cầu thêm (đã đăng nhập) hoặc nút đăng nhập để đặt phòng.
+  panel.querySelector('textarea, a.vt-btn--gold')?.focus({ preventScroll: true })
 }
 
 async function book() {
@@ -88,6 +100,7 @@ onMounted(async () => {
     await search({ checkIn: q.checkIn, checkOut: q.checkOut, guests: Number(q.guests) || 2, roomTypeId: q.roomTypeId })
   }
 })
+const viewer = ref(null)
 </script>
 
 <template>
@@ -126,7 +139,13 @@ onMounted(async () => {
 
         <div class="vt-stack" style="gap: 20px">
           <article v-for="(t, i) in results" :key="t.roomTypeId" v-reveal="{ delay: i * 110 }" class="result" :class="{ 'is-selected': t.roomTypeId === selectedId && t.availableRooms > 0, 'is-full': t.availableRooms === 0 }">
-            <div class="vt-zoom result__photo"><RoomPhoto :name="t.name" position="60% 50%" /></div>
+            <div class="vt-zoom result__photo">
+              <RoomPhoto :image-id="t.imageIds[0] ?? null" :name="t.name" position="60% 50%" />
+              <button v-if="t.imageIds.length" type="button" class="photos-btn" :aria-label="`Xem ${t.imageIds.length} ảnh phòng ${t.name}`" @click="viewer?.open(roomPhotos(t.imageIds, t.name), 0)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1" /><path d="M3 15l5-5 5 5 3-3 5 5" /></svg>
+                {{ t.imageIds.length }} ảnh
+              </button>
+            </div>
             <div class="result__body">
               <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px">
                 <span v-if="t.availableRooms === 0" class="vt-status vt-status--cancelled">Hết phòng</span>
@@ -149,7 +168,7 @@ onMounted(async () => {
         </div>
 
         <!-- Xác nhận -->
-        <div v-if="selected" class="confirm">
+        <div v-if="selected" ref="confirmEl" class="confirm">
           <div class="vt-stack" style="gap: 8px">
             <span class="vt-eyebrow">Xác nhận</span>
             <h2 class="vt-display" style="font-size: 32px">{{ selected.name }} · {{ selected.nights }} đêm</h2>
@@ -175,9 +194,17 @@ onMounted(async () => {
       </template>
     </div>
   </section>
+  <PhotoLightbox ref="viewer" />
 </template>
 
 <style scoped>
+.photos-btn {
+  position: absolute; left: 12px; bottom: 12px; z-index: 2; display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 11px; border: 1px solid rgba(230, 204, 148, .5); border-radius: 999px;
+  background: rgba(20, 8, 2, .62); color: #F1E4CB; font: inherit; font-size: 12px; cursor: pointer;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+.photos-btn:hover { background: rgba(20, 8, 2, .85); }
 .result { position: relative; display: flex; flex-wrap: wrap; border: 1px solid var(--line); background: rgba(36, 16, 2, .35); transition: border-color .6s var(--ease-lux), box-shadow .6s var(--ease-lux), translate .6s var(--ease-lux); }
 .result:hover { border-color: rgba(201, 169, 110, .5); box-shadow: 0 40px 70px -40px rgba(0, 0, 0, .8); translate: 0 -3px; }
 .result.is-selected { border-color: var(--accent); background: var(--bg-raised); box-shadow: 0 0 0 1px var(--accent), 0 40px 70px -40px rgba(0, 0, 0, .8); }

@@ -38,6 +38,7 @@ builder.Services
     });
 builder.Services.AddAuthorization();
 builder.Services.AddHotelRateLimits();
+builder.Services.AddHostedService<HotelDesk.Api.Infrastructure.IdentityImageCleanup>();
 
 // Chạy sau reverse proxy (Caddy/Nginx): lấy IP thật của người dùng từ X-Forwarded-For để giới hạn
 // đăng nhập theo từng người, không phải theo IP của proxy (mọi người sẽ chung một giới hạn).

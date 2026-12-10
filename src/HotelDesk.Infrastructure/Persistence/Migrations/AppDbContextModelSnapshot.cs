@@ -224,6 +224,43 @@ namespace HotelDesk.Infrastructure.Persistence.Migrations
                     b.ToTable("Customers");
                 });
 
+            modelBuilder.Entity("HotelDesk.Domain.Entities.CustomerIdentityImage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("CustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("longblob");
+
+                    b.Property<int>("Side")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CustomerId", "Side")
+                        .IsUnique();
+
+                    b.ToTable("CustomerIdentityImages");
+                });
+
             modelBuilder.Entity("HotelDesk.Domain.Entities.Invoice", b =>
                 {
                     b.Property<int>("Id")
@@ -376,6 +413,42 @@ namespace HotelDesk.Infrastructure.Persistence.Migrations
                     b.ToTable("RoomTypes");
                 });
 
+            modelBuilder.Entity("HotelDesk.Domain.Entities.RoomTypeImage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("longblob");
+
+                    b.Property<int>("RoomTypeId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoomTypeId", "SortOrder");
+
+                    b.ToTable("RoomTypeImages");
+                });
+
             modelBuilder.Entity("HotelDesk.Domain.Entities.ServiceItem", b =>
                 {
                     b.Property<int>("Id")
@@ -491,6 +564,17 @@ namespace HotelDesk.Infrastructure.Persistence.Migrations
                     b.Navigation("ServiceItem");
                 });
 
+            modelBuilder.Entity("HotelDesk.Domain.Entities.CustomerIdentityImage", b =>
+                {
+                    b.HasOne("HotelDesk.Domain.Entities.Customer", "Customer")
+                        .WithMany("IdentityImages")
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Customer");
+                });
+
             modelBuilder.Entity("HotelDesk.Domain.Entities.Invoice", b =>
                 {
                     b.HasOne("HotelDesk.Domain.Entities.Booking", "Booking")
@@ -513,6 +597,17 @@ namespace HotelDesk.Infrastructure.Persistence.Migrations
                     b.Navigation("RoomType");
                 });
 
+            modelBuilder.Entity("HotelDesk.Domain.Entities.RoomTypeImage", b =>
+                {
+                    b.HasOne("HotelDesk.Domain.Entities.RoomType", "RoomType")
+                        .WithMany("Images")
+                        .HasForeignKey("RoomTypeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("RoomType");
+                });
+
             modelBuilder.Entity("HotelDesk.Domain.Entities.Booking", b =>
                 {
                     b.Navigation("Invoice");
@@ -523,6 +618,8 @@ namespace HotelDesk.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("HotelDesk.Domain.Entities.Customer", b =>
                 {
                     b.Navigation("Bookings");
+
+                    b.Navigation("IdentityImages");
                 });
 
             modelBuilder.Entity("HotelDesk.Domain.Entities.Room", b =>
@@ -532,6 +629,8 @@ namespace HotelDesk.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("HotelDesk.Domain.Entities.RoomType", b =>
                 {
+                    b.Navigation("Images");
+
                     b.Navigation("Rooms");
                 });
 #pragma warning restore 612, 618

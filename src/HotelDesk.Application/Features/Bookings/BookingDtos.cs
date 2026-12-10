@@ -64,7 +64,7 @@ public record GuestBookingDto(
     int Id, string Code, string RoomTypeName, string RoomNumber,
     DateOnly CheckInDate, DateOnly CheckOutDate, int Guests, int Nights,
     decimal PricePerNight, decimal EstimatedRoomCharge, decimal Deposit,
-    BookingStatus Status, string? Note, decimal? InvoiceTotal, DateTime CreatedAt);
+    BookingStatus Status, string? Note, decimal? InvoiceTotal, DateTime CreatedAt, int? CoverImageId);
 
 public class AvailabilityQuery
 {
@@ -76,4 +76,4 @@ public class AvailabilityQuery
 /// <summary>Số phòng còn trống của một loại phòng trong khoảng ngày khách chọn.</summary>
 public record RoomTypeAvailabilityDto(
     int RoomTypeId, string Name, decimal PricePerNight, int Capacity, string? Description,
-    int AvailableRooms, int Nights, decimal TotalPrice);
+    int AvailableRooms, int Nights, decimal TotalPrice, IReadOnlyList<int> ImageIds);

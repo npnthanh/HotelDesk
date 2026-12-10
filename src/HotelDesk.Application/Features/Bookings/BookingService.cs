@@ -157,7 +157,8 @@ public class BookingService(IApplicationDbContext db, TimeProvider clock) : IBoo
                 t.Id, t.Name, t.PricePerNight, t.Capacity, t.Description,
                 Available = t.Rooms.Count(r => r.Status != RoomStatus.Maintenance && !r.Bookings.Any(b =>
                     (b.Status == BookingStatus.Reserved || b.Status == BookingStatus.CheckedIn)
-                    && b.CheckInDate < query.CheckOut && query.CheckIn < b.CheckOutDate))
+                    && b.CheckInDate < query.CheckOut && query.CheckIn < b.CheckOutDate)),
+                ImageIds = t.Images.OrderBy(i => i.SortOrder).ThenBy(i => i.Id).Select(i => i.Id).ToList()
             })
             .ToListAsync(ct);
 
@@ -166,7 +167,7 @@ public class BookingService(IApplicationDbContext db, TimeProvider clock) : IBoo
         return types
             .OrderBy(t => t.PricePerNight)
             .Select(t => new RoomTypeAvailabilityDto(t.Id, t.Name, t.PricePerNight, t.Capacity, t.Description,
-                t.Available, nights, nights * t.PricePerNight))
+                t.Available, nights, nights * t.PricePerNight, t.ImageIds))
             .ToList();
     }
 
@@ -230,7 +231,8 @@ public class BookingService(IApplicationDbContext db, TimeProvider clock) : IBoo
             .Where(b => b.CustomerId == customerId)
             .OrderByDescending(b => b.CheckInDate).ThenByDescending(b => b.Id)
             .ToListAsync(ct);
-        return bookings.Select(ToGuestDto).ToList();
+        var covers = await CoverImagesAsync(bookings.Select(b => b.Room.RoomTypeId), ct);
+        return bookings.Select(b => ToGuestDto(b, covers)).ToList();
     }
 
     /// <summary>Khách chỉ hủy được đơn của chính mình; đơn của người khác trả 404 để không lộ là đơn tồn tại.</summary>
@@ -247,13 +249,25 @@ public class BookingService(IApplicationDbContext db, TimeProvider clock) : IBoo
     {
         var booking = await QueryGuestBookings().FirstOrDefaultAsync(b => b.Id == bookingId && b.CustomerId == customerId, ct)
                       ?? throw new NotFoundException("đơn đặt phòng", bookingId);
-        return ToGuestDto(booking);
+        return ToGuestDto(booking, await CoverImagesAsync([booking.Room.RoomTypeId], ct));
     }
 
     private IQueryable<Booking> QueryGuestBookings() =>
         db.Bookings.AsNoTracking().Include(b => b.Room).ThenInclude(r => r.RoomType).Include(b => b.Invoice);
 
-    private static GuestBookingDto ToGuestDto(Booking b)
+    /// <summary>Ảnh bìa (ảnh đầu tiên) của từng hạng phòng. Chỉ đọc Id, không tải dữ liệu ảnh.</summary>
+    private async Task<Dictionary<int, int>> CoverImagesAsync(IEnumerable<int> roomTypeIds, CancellationToken ct)
+    {
+        var ids = roomTypeIds.Distinct().ToList();
+        var images = await db.RoomTypeImages.AsNoTracking()
+            .Where(i => ids.Contains(i.RoomTypeId))
+            .Select(i => new { i.RoomTypeId, i.Id, i.SortOrder })
+            .ToListAsync(ct);
+        return images.GroupBy(i => i.RoomTypeId)
+            .ToDictionary(g => g.Key, g => g.OrderBy(i => i.SortOrder).ThenBy(i => i.Id).First().Id);
+    }
+
+    private static GuestBookingDto ToGuestDto(Booking b, IReadOnlyDictionary<int, int> covers)
     {
         var nights = b.CheckOutDate.DayNumber - b.CheckInDate.DayNumber;
         var price = b.PricePerNight;
@@ -261,7 +275,7 @@ public class BookingService(IApplicationDbContext db, TimeProvider clock) : IBoo
             b.Id, b.Code, b.Room.RoomType.Name, b.Room.Number,
             b.CheckInDate, b.CheckOutDate, b.Guests, nights,
             price, nights * price, b.Deposit,
-            b.Status, b.Note, b.Invoice?.Total, b.CreatedAt);
+            b.Status, b.Note, b.Invoice?.Total, b.CreatedAt, covers.TryGetValue(b.Room.RoomTypeId, out var cover) ? cover : null);
     }
 
     // ---------- Dùng chung ----------

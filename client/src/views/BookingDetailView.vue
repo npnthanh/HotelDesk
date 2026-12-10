@@ -70,7 +70,10 @@ onMounted(async () => {
 
 <template>
   <div class="no-print">
-  <RouterLink to="/admin/bookings" class="muted">← Danh sách đặt phòng</RouterLink>
+  <RouterLink to="/admin/bookings" class="back-link">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+    Danh sách đặt phòng
+  </RouterLink>
   <div v-if="error" class="alert alert-error" style="margin-top: 12px">{{ error }}</div>
 
   <template v-if="detail">

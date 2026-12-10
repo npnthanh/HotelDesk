@@ -3,10 +3,11 @@ using Microsoft.EntityFrameworkCore;
 using HotelDesk.Application.Abstractions;
 using HotelDesk.Application.Common;
 using HotelDesk.Domain.Entities;
+using HotelDesk.Domain.Enums;
 
 namespace HotelDesk.Application.Features.Customers;
 
-public record CustomerDto(int Id, string FullName, string Phone, string? Email, string? IdentityNumber, int BookingCount);
+public record CustomerDto(int Id, string FullName, string Phone, string? Email, string? IdentityNumber, int BookingCount, bool HasIdFront, bool HasIdBack);
 
 public record SaveCustomerRequest(
     [Required, StringLength(100)] string FullName,
@@ -37,14 +38,16 @@ public class CustomerService(IApplicationDbContext db) : ICustomerService
 
         return customers
             .OrderByDescending(c => c.Id)
-            .Select(c => new CustomerDto(c.Id, c.FullName, c.Phone, c.Email, c.IdentityNumber, c.Bookings.Count))
+            .Select(c => new CustomerDto(c.Id, c.FullName, c.Phone, c.Email, c.IdentityNumber, c.Bookings.Count,
+                c.IdentityImages.Any(i => i.Side == IdentityImageSide.Front), c.IdentityImages.Any(i => i.Side == IdentityImageSide.Back)))
             .ToPagedResultAsync(query, ct);
     }
 
     public async Task<CustomerDto> GetByIdAsync(int id, CancellationToken ct) =>
         await db.Customers.AsNoTracking()
             .Where(c => c.Id == id)
-            .Select(c => new CustomerDto(c.Id, c.FullName, c.Phone, c.Email, c.IdentityNumber, c.Bookings.Count))
+            .Select(c => new CustomerDto(c.Id, c.FullName, c.Phone, c.Email, c.IdentityNumber, c.Bookings.Count,
+                c.IdentityImages.Any(i => i.Side == IdentityImageSide.Front), c.IdentityImages.Any(i => i.Side == IdentityImageSide.Back)))
             .FirstOrDefaultAsync(ct)
         ?? throw new NotFoundException("khách hàng", id);
 

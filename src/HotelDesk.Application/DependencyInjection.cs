@@ -19,8 +19,10 @@ public static class DependencyInjection
         // TimeProvider (đồng hồ theo múi giờ khách sạn) do Infrastructure đăng ký.
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IRoomTypeService, RoomTypeService>();
+        services.AddScoped<IRoomTypeImageService, RoomTypeImageService>();
         services.AddScoped<IRoomService, RoomService>();
         services.AddScoped<ICustomerService, CustomerService>();
+        services.AddScoped<IIdentityImageService, IdentityImageService>();
         services.AddScoped<IServiceItemService, ServiceItemService>();
         services.AddScoped<IBookingService, BookingService>();
         services.AddScoped<IReportService, ReportService>();

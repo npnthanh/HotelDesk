@@ -235,6 +235,11 @@ a:hover > .vt-arrow, button:hover > .vt-arrow { translate: 6px 0; }
 .vt .ui-cal__today { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
 .vt .ui-option { padding: 12px 16px; }
 .vt-field textarea { resize: none; }
+
+/* Ẩn nút tăng/giảm mặc định của ô số (Chrome, Edge, Safari, Firefox). Phím mũi tên và min/max vẫn hoạt động. */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 .vt-field input::placeholder, .vt-field textarea::placeholder { color: var(--faint); opacity: .8; }
 .vt-field.vt-field-row { flex-direction: row; align-items: flex-end; gap: 12px; }
 .vt-field-row > label { flex: 1; }
